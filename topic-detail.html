@@ -20,18 +20,17 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        input[type="text"], textarea, select { font-family: 'Inter', sans-serif; }
+        body, input[type="text"], textarea, select { font-family: 'Inter', sans-serif; }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 10px; }
         .sidebar-item { cursor: pointer; transition: all 0.3s; border-radius: 15px; margin: 0 10px; }
         .sidebar-item:hover { background: rgba(255,255,255,0.1); }
         .submenu { max-height: 0; overflow: hidden; transition: all 0.3s ease-out; background: rgba(0,0,0,0.2); }
         .submenu.show { max-height: 500px; margin-top: 5px; }
-        .rotate-180 { transform: rotate(180deg); }
 
         /* Toggle */
         .toggle-switch { position: relative; display: inline-flex; align-items: center; width: 48px; height: 26px; cursor: pointer; }
+        .toggle-switch.is-busy { opacity: 0.5; pointer-events: none; }
         .toggle-switch input { display: none; }
         .toggle-track { width: 100%; height: 100%; border-radius: 999px; background: #e2e8f0; transition: background 0.25s; }
         .toggle-switch input:checked + .toggle-track { background: #1e3a8a; }
@@ -101,16 +100,10 @@
 
         .ai-import-box { background: linear-gradient(135deg,#eef2ff,#f5f3ff); border: 1.5px dashed #818cf8; border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
         .ai-progress-log { background: #0f172a; color: #a5f3fc; font-family: monospace; font-size: 11px; border-radius: 10px; padding: 10px; max-height: 120px; overflow-y: auto; margin-top: 8px; }
-        /* Sửa lỗi Tailwind + MathJax: công thức $...$ bị xuống dòng */
-        mjx-container[jax="SVG"] > svg { display: inline-block !important; }
 
-        /* Công thức $$...$$ vẫn là khối riêng, quá rộng thì cuộn ngang */
-        mjx-container[jax="SVG"][display="true"] {
-        display: block;
-        max-width: 100%;
-        overflow-x: auto;
-        overflow-y: hidden;
-        }
+        /* Tailwind + MathJax: công thức $...$ không bị xuống dòng, $$...$$ cuộn ngang nếu quá rộng */
+        mjx-container[jax="SVG"] > svg { display: inline-block !important; }
+        mjx-container[jax="SVG"][display="true"] { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
     </style>
 </head>
 <body class="bg-gray-50 flex h-screen overflow-hidden">
@@ -188,17 +181,18 @@
             <div class="flex justify-between items-center mb-8">
                 <div>
                     <h3 class="text-lg font-black text-blue-900 uppercase">Danh sách bài học chi tiết</h3>
-                    <p class="text-sm text-gray-500 italic">Bật/tắt trạng thái hiển thị, cấu hình quyền xem tự do, BTVN và <b>kéo thả</b> để sắp xếp thứ tự hiển thị cho học sinh</p>
+                    <p class="text-sm text-gray-500 italic">Bật/tắt trạng thái hiển thị, cấu hình quyền xem thử, BTVN và <b>kéo thả</b> để sắp xếp thứ tự hiển thị cho học sinh</p>
                 </div>
                 <button onclick="addNewLesson()" class="bg-blue-900 text-white px-6 py-3 rounded-2xl font-bold hover:bg-blue-800 transition-all shadow-lg shadow-blue-900/20 flex items-center gap-2">
                     <i class="fas fa-plus"></i><span>Thêm bài học mới</span>
                 </button>
             </div>
 
-            <div class="grid grid-cols-4 gap-4 mb-6">
+            <div class="grid grid-cols-5 gap-4 mb-6">
                 <div class="bg-white rounded-2xl p-4 border border-gray-100 text-center"><div class="text-2xl font-black text-blue-900" id="stat-total">--</div><div class="text-[10px] font-bold text-gray-400 uppercase">Tổng bài học</div></div>
                 <div class="bg-white rounded-2xl p-4 border border-green-100 text-center"><div class="text-2xl font-black text-green-600" id="stat-Active">--</div><div class="text-[10px] font-bold text-gray-400 uppercase">Đang mở</div></div>
                 <div class="bg-white rounded-2xl p-4 border border-gray-100 text-center"><div class="text-2xl font-black text-gray-400" id="stat-Inactive">--</div><div class="text-[10px] font-bold text-gray-400 uppercase">Đang khóa</div></div>
+                <div class="bg-white rounded-2xl p-4 border border-amber-100 text-center"><div class="text-2xl font-black text-amber-600" id="stat-free">--</div><div class="text-[10px] font-bold text-gray-400 uppercase">Miễn phí</div></div>
                 <div class="bg-white rounded-2xl p-4 border border-amber-100 text-center"><div class="text-2xl font-black text-amber-500" id="stat-hw">--</div><div class="text-[10px] font-bold text-gray-400 uppercase">Có BTVN</div></div>
             </div>
 
@@ -311,6 +305,7 @@ const topicId = new URLSearchParams(window.location.search).get('topic_id');
 let topicCourseId = null;
 let currentLessons = [];
 let homeworkMap = {};
+const savingLessonIds = new Set();   // bài đang ghi DB: khóa toggle để tránh bấm dồn
 
 // State panel BTVN
 let hwLessonId = null;
@@ -326,6 +321,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const $ = id => document.getElementById(id);
 const findLesson = id => currentLessons.find(l => String(l.id) === String(id));
 const parseDocs = d => { try { const v = typeof d === 'string' ? JSON.parse(d) : d; return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const run = async p => { const { error } = await p; if (error) throw error; };
+const loadingDialog = title => Swal.fire({ title, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 const RLS_MSG = 'Không có dòng nào được cập nhật trong cơ sở dữ liệu. Nhiều khả năng Policy (RLS) UPDATE của bảng "lessons" đang chặn tài khoản này — thay đổi sẽ MẤT khi tải lại trang.';
 
 function slugify(name) {
@@ -336,7 +333,7 @@ function toggleSubmenu(id, element) {
     $(id).classList.toggle('show');
     element.querySelector('.arrow-icon')?.classList.toggle('rotate-180');
 }
-// Chặn thao tác thất bại âm thầm: update PHẢI trả về ít nhất 1 dòng
+// Chặn thất bại âm thầm: update PHẢI trả về ít nhất 1 dòng
 async function updateLesson(id, patch) {
     const { data, error } = await sb.from('lessons').update(patch).eq('id', id).select('id');
     if (error) throw error;
@@ -366,7 +363,6 @@ async function loadTopicHeader() {
 }
 
 // ===================== DANH SÁCH BÀI HỌC =====================
-// Cần cột lessons.order_index (integer, cho phép NULL): ALTER TABLE lessons ADD COLUMN IF NOT EXISTS order_index integer;
 async function fetchLessons() {
     $('loading').classList.remove('hidden');
     const { data: lessons, error } = await sb.from('lessons').select('*').eq('topic_id', topicId)
@@ -401,6 +397,7 @@ function updateStats() {
     $('stat-total').innerText = currentLessons.length;
     $('stat-Active').innerText = currentLessons.filter(l => l.status === 'Active').length;
     $('stat-Inactive').innerText = currentLessons.filter(l => l.status !== 'Active').length;
+    $('stat-free').innerText = currentLessons.filter(l => l.is_free === true).length;
     $('stat-hw').innerText = Object.keys(homeworkMap).length;
 }
 
@@ -418,13 +415,14 @@ function hwBadgeHtml(l) {
     </div>`;
 }
 
-function toggleCellHtml(checked, onchange, label, badgeClass, freeMode) {
+function toggleCellHtml({ checked, onchange, label, badgeClass, freeMode = false, busy = false, note = '' }) {
     return `<div class="flex flex-col items-center gap-1">
-        <label class="toggle-switch">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="${onchange}">
+        <label class="toggle-switch ${busy ? 'is-busy' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} ${busy ? 'disabled' : ''} onchange="${onchange}">
             <div class="toggle-track ${freeMode ? 'free-mode' : ''}"></div><div class="toggle-thumb"></div>
         </label>
         <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${badgeClass}">${label}</span>
+        ${note}
     </div>`;
 }
 
@@ -438,7 +436,11 @@ function renderLessonTable() {
     tbody.innerHTML = currentLessons.map((l, idx) => {
         const isActive = l.status === 'Active';
         const isFree = l.is_free === true;
+        const busy = savingLessonIds.has(String(l.id));
         const docCount = parseDocs(l.documents).length;
+        // Bài miễn phí nhưng đang khóa: học sinh vẫn không xem được -> cảnh báo ngay trên dòng
+        const freeLockedNote = isFree && !isActive
+            ? '<span class="text-[9px] text-red-500 font-bold text-center leading-tight" title="Bài đang khóa nên học sinh vẫn chưa xem được dù đã bật miễn phí"><i class="fas fa-triangle-exclamation mr-1"></i>Free nhưng đang khóa</span>' : '';
         return `
         <tr class="hover:bg-blue-50/20 transition-all ${isActive ? '' : 'opacity-70'}" data-id="${l.id}">
             <td class="p-5 text-center">
@@ -456,8 +458,8 @@ function renderLessonTable() {
             <td class="p-5"><div class="text-xs text-gray-600 line-clamp-1 max-w-xs">${esc(l.insight) || '---'}</div></td>
             <td class="p-5 text-center">${l.video_url ? '<i class="fab fa-youtube text-red-500 text-lg"></i>' : '<i class="fas fa-video-slash text-gray-300"></i>'}</td>
             <td class="p-5 text-center">${hwBadgeHtml(l)}</td>
-            <td class="p-5">${toggleCellHtml(isFree, `toggleLessonFree('${l.id}', this.checked)`, isFree ? 'Miễn phí' : 'Trong khóa', isFree ? 'badge-Free' : 'badge-Premium', true)}</td>
-            <td class="p-5">${toggleCellHtml(isActive, `toggleLessonStatus('${l.id}', this.checked)`, isActive ? 'Đang mở' : 'Đang khóa', isActive ? 'badge-Active' : 'badge-Inactive', false)}</td>
+            <td class="p-5">${toggleCellHtml({ checked: isFree, onchange: `toggleLessonFree('${l.id}', this.checked)`, label: isFree ? 'Miễn phí' : 'Trong khóa', badgeClass: isFree ? 'badge-Free' : 'badge-Premium', freeMode: true, busy, note: freeLockedNote })}</td>
+            <td class="p-5">${toggleCellHtml({ checked: isActive, onchange: `toggleLessonStatus('${l.id}', this.checked)`, label: isActive ? 'Đang mở' : 'Đang khóa', badgeClass: isActive ? 'badge-Active' : 'badge-Inactive', busy })}</td>
             <td class="p-5">
                 <div class="flex justify-center gap-2">
                     <button onclick="editLesson('${l.id}')" class="p-2 text-blue-500 hover:bg-blue-50 rounded-lg" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
@@ -470,29 +472,55 @@ function renderLessonTable() {
 }
 
 // ===================== BẬT/TẮT TRẠNG THÁI & MIỄN PHÍ =====================
-// Cập nhật xong PHẢI xác nhận DB đã ghi (updateLesson); nếu không thì tải lại để UI khớp DB, tránh
-// tình trạng giao diện hiện "Miễn phí" nhưng DB không đổi -> vài hôm sau bị mất.
+// Chỉ cập nhật giao diện SAU KHI DB xác nhận đã ghi. Nếu lỗi thì tải lại để UI luôn khớp DB.
 async function setLessonField(id, patch, errTitle) {
+    const key = String(id);
+    if (savingLessonIds.has(key)) return;
+    savingLessonIds.add(key);
+    renderLessonTable();
     try {
         await updateLesson(id, patch);
         Object.assign(findLesson(id) || {}, patch);
-        updateStats();
-        renderLessonTable();
     } catch (err) {
         console.error(errTitle, err);
         await Swal.fire(errTitle, err.message, 'error');
-        fetchLessons();
+        await fetchLessons();
+    } finally {
+        savingLessonIds.delete(key);
+        updateStats();
+        renderLessonTable();
     }
 }
-const toggleLessonFree = (id, checked) => setLessonField(id, { is_free: checked }, 'Không lưu được chế độ miễn phí');
+
+async function toggleLessonFree(id, checked) {
+    const lesson = findLesson(id);
+    const patch = { is_free: checked };
+    // Lỗi hay gặp: bật Free cho bài đang khóa -> học sinh vẫn không xem được
+    if (checked && lesson && lesson.status !== 'Active') {
+        const r = await Swal.fire({
+            icon: 'question', title: 'Bài này đang bị khóa',
+            text: 'Bài miễn phí chỉ xem được khi ở trạng thái "Đang mở". Mở bài này luôn?',
+            showDenyButton: true, showCancelButton: true,
+            confirmButtonText: 'Mở bài & bật miễn phí', denyButtonText: 'Chỉ bật miễn phí', cancelButtonText: 'Hủy',
+            confirmButtonColor: '#16a34a'
+        });
+        if (r.isDismissed) { renderLessonTable(); return; }   // hoàn nguyên công tắc
+        if (r.isConfirmed) patch.status = 'Active';
+    }
+    await setLessonField(id, patch, 'Không lưu được chế độ miễn phí');
+}
 const toggleLessonStatus = (id, checked) => setLessonField(id, { status: checked ? 'Active' : 'Inactive' }, 'Không lưu được trạng thái');
 
 async function toggleAll(status) {
+    if (!currentLessons.length) return;
+    const opening = status === 'Active';
+    const freeCount = currentLessons.filter(l => l.is_free).length;
     const result = await Swal.fire({
-        title: status === 'Active' ? 'Mở tất cả?' : 'Khóa tất cả?',
-        text: `Thầy có chắc muốn ${status === 'Active' ? 'mở' : 'khóa'} toàn bộ bài học không?`,
+        title: opening ? 'Mở tất cả?' : 'Khóa tất cả?',
+        text: `Thầy có chắc muốn ${opening ? 'mở' : 'khóa'} toàn bộ bài học không?` +
+            (!opening && freeCount ? ` ${freeCount} bài miễn phí cũng sẽ bị khóa nên học sinh sẽ không xem thử được.` : ''),
         icon: 'question', showCancelButton: true, confirmButtonText: 'Xác nhận', cancelButtonText: 'Hủy',
-        confirmButtonColor: status === 'Active' ? '#16a34a' : '#1e3a8a'
+        confirmButtonColor: opening ? '#16a34a' : '#1e3a8a'
     });
     if (!result.isConfirmed) return;
     try {
@@ -559,13 +587,14 @@ async function openHwPanel(lessonId) {
     $('hw-type').value = 'mixed';
 
     const { data: config } = await sb.from('lesson_homework_config').select('*').eq('lesson_id', lessonId).maybeSingle();
+    const { data: dbQuestions } = await sb.from('homework_questions').select('*, homework_choices(*)').eq('lesson_id', lessonId).order('order_index', { ascending: true });
+    if (hwLessonId !== lessonId) return;   // panel đã đóng/đổi bài trong lúc chờ tải
+
     if (config) {
         $('hw-type').value = config.homework_type || 'mixed';
         $('hw-video').value = config.video_solution || '';
         if (config.created_at) $('hw-save-info').innerText = 'Tạo lúc: ' + new Date(config.created_at).toLocaleString('vi-VN');
     }
-
-    const { data: dbQuestions } = await sb.from('homework_questions').select('*, homework_choices(*)').eq('lesson_id', lessonId).order('order_index', { ascending: true });
     hwQuestions = (dbQuestions || []).map(dbQuestionToState);
     onHwTypeChange(); renderQuestions();
 }
@@ -635,7 +664,7 @@ function removeQuestion(index) {
 function removeQuestionImg(idx) { hwQuestions[idx].image_url = null; renderQuestions(); }
 function setEssayInputMode(idx, mode) { hwQuestions[idx].input_mode = mode; renderQuestions(); }
 
-// Chuyển nhanh Trắc nghiệm <-> Đúng/Sai, ánh xạ A<->a, B<->b, C<->c, D<->d (thầy nên soát lại đáp án sau khi chuyển)
+// Chuyển nhanh Trắc nghiệm <-> Đúng/Sai, ánh xạ A<->a, B<->b, C<->c, D<->d (nên soát lại đáp án sau khi chuyển)
 function convertQuestionType(idx, newType) {
     const q = hwQuestions[idx];
     if (!q || q.type === newType || !['choice', 'true_false'].includes(newType)) return;
@@ -664,14 +693,15 @@ const imageBlockHtml = (q, idx) => q.image_url ? `
         <button type="button" onclick="removeQuestionImg(${idx})" class="block text-[10px] text-red-400 font-bold hover:text-red-600 mt-1"><i class="fas fa-times mr-1"></i>Xóa ảnh minh họa</button>
     </div>` : '';
 
+// Dùng oninput (không phải onchange) để không mất nội dung đang gõ khi đóng panel/lưu ngay
 function choiceBodyHtml(q, idx) {
     return `${imageBlockHtml(q, idx)}
-        <textarea placeholder="Nhập yêu cầu đề bài..." onchange="hwQuestions[${idx}].noi_dung = this.value" class="w-full p-2.5 rounded-xl border border-gray-200 outline-none text-sm resize-none focus:ring-2 focus:ring-blue-500 mb-3 bg-white" rows="2">${esc(q.noi_dung)}</textarea>
+        <textarea placeholder="Nhập yêu cầu đề bài..." oninput="hwQuestions[${idx}].noi_dung = this.value" class="w-full p-2.5 rounded-xl border border-gray-200 outline-none text-sm resize-none focus:ring-2 focus:ring-blue-500 mb-3 bg-white" rows="2">${esc(q.noi_dung)}</textarea>
         <div class="grid grid-cols-2 gap-2 mb-3">
             ${['A', 'B', 'C', 'D'].map(opt => `
                 <div class="flex items-center gap-2 bg-white rounded-xl border border-gray-200 p-2 focus-within:border-blue-400 transition-colors">
                     <span class="text-[11px] font-black text-blue-900 bg-blue-50 rounded-lg w-6 h-6 flex items-center justify-center flex-shrink-0">${opt}</span>
-                    <input type="text" placeholder="Phương án ${opt}..." value="${esc(q.lua_chon[opt])}" onchange="hwQuestions[${idx}].lua_chon['${opt}'] = this.value" class="flex-1 text-xs outline-none bg-transparent font-medium">
+                    <input type="text" placeholder="Phương án ${opt}..." value="${esc(q.lua_chon[opt])}" oninput="hwQuestions[${idx}].lua_chon['${opt}'] = this.value" class="flex-1 text-xs outline-none bg-transparent font-medium">
                 </div>`).join('')}
         </div>
         <div class="flex items-center gap-2">
@@ -686,12 +716,12 @@ function choiceBodyHtml(q, idx) {
 
 function tfBodyHtml(q, idx) {
     return `${imageBlockHtml(q, idx)}
-        <textarea placeholder="Nhập câu dẫn chung (đề bài cho cả 4 ý a, b, c, d)..." onchange="hwQuestions[${idx}].noi_dung = this.value" class="w-full p-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 outline-none text-sm resize-none mb-3 bg-white" rows="2">${esc(q.noi_dung)}</textarea>
+        <textarea placeholder="Nhập câu dẫn chung (đề bài cho cả 4 ý a, b, c, d)..." oninput="hwQuestions[${idx}].noi_dung = this.value" class="w-full p-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 outline-none text-sm resize-none mb-3 bg-white" rows="2">${esc(q.noi_dung)}</textarea>
         <div class="space-y-2">
             ${q.y_dung_sai.map((y, yi) => `
                 <div class="flex items-center gap-2 bg-white rounded-xl border border-gray-200 p-2 focus-within:border-green-400 transition-colors">
                     <span class="text-[11px] font-black text-green-800 bg-green-50 rounded-lg w-7 h-7 flex items-center justify-center flex-shrink-0">${esc(y.label)})</span>
-                    <input type="text" placeholder="Nội dung ý ${esc(y.label)}..." value="${esc(y.text)}" onchange="hwQuestions[${idx}].y_dung_sai[${yi}].text = this.value" class="flex-1 text-xs outline-none bg-transparent font-medium">
+                    <input type="text" placeholder="Nội dung ý ${esc(y.label)}..." value="${esc(y.text)}" oninput="hwQuestions[${idx}].y_dung_sai[${yi}].text = this.value" class="flex-1 text-xs outline-none bg-transparent font-medium">
                     <div class="tf-option">
                         <input type="radio" class="tf-true" name="tf-${idx}-${yi}" id="tf-${idx}-${yi}-t" ${y.is_correct ? 'checked' : ''} onchange="hwQuestions[${idx}].y_dung_sai[${yi}].is_correct = true">
                         <label for="tf-${idx}-${yi}-t">Đúng</label>
@@ -722,7 +752,7 @@ function essayBodyHtml(q, idx) {
             ${q.image_url ? `<img src="${esc(q.image_url)}" style="max-height:120px; border-radius:8px; margin:8px auto 0;">` : ''}
         </div>
         ${q.image_url ? `<button type="button" onclick="removeQuestionImg(${idx})" class="text-[10px] text-red-400 font-bold hover:text-red-600 mt-1"><i class="fas fa-times mr-1"></i>Xóa ảnh</button>` : ''}
-        <textarea placeholder="Ghi chú thêm cho câu hỏi (tuỳ chọn)..." onchange="hwQuestions[${idx}].noi_dung = this.value" class="w-full p-2.5 rounded-xl border border-amber-200 outline-none text-sm resize-none focus:ring-2 focus:ring-amber-400 mt-3 bg-white" rows="2">${esc(q.noi_dung)}</textarea>`;
+        <textarea placeholder="Ghi chú thêm cho câu hỏi (tuỳ chọn)..." oninput="hwQuestions[${idx}].noi_dung = this.value" class="w-full p-2.5 rounded-xl border border-amber-200 outline-none text-sm resize-none focus:ring-2 focus:ring-amber-400 mt-3 bg-white" rows="2">${esc(q.noi_dung)}</textarea>`;
 }
 
 function renderQuestions() {
@@ -769,7 +799,7 @@ function renderMathPreview(idx) {
     window.MathJax?.typesetPromise?.([el]).catch(err => console.error('MathJax lỗi:', err));
 }
 
-// ===================== UPLOAD ẢNH =====================
+// ===================== UPLOAD LÊN SUPABASE STORAGE =====================
 async function uploadToBucket(bucket, path, file, options) {
     const { error } = await sb.storage.from(bucket).upload(path, file, options);
     if (error) throw error;
@@ -877,8 +907,7 @@ async function prepareDocx(file) {
         })
     });
 
-    // DOMParser không tải ảnh. Đổi <img> thành chữ [[IMG_n]] và thêm xuống dòng cho từng khối,
-    // để AI biết ảnh nằm ở câu nào và nhìn thấy ranh giới giữa các câu.
+    // Đổi <img> thành chữ [[IMG_n]] và thêm xuống dòng cho từng khối, để AI biết ảnh thuộc câu nào
     const doc = new DOMParser().parseFromString(html, 'text/html');
     doc.querySelectorAll('img').forEach(img => img.replaceWith(` ${img.getAttribute('src')} `));
     doc.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
@@ -996,32 +1025,39 @@ function validateHomework() {
     return null;
 }
 
+// Xóa câu hỏi + đáp án theo danh sách id (đáp án trước vì có khóa ngoại)
+async function removeQuestionsByIds(ids) {
+    if (!ids.length) return;
+    await run(sb.from('homework_choices').delete().in('question_id', ids));
+    await run(sb.from('homework_questions').delete().in('id', ids));
+}
+
 async function saveHomeworkConfig() {
     if (!hwQuestions.length) { Swal.fire('Thiếu dữ liệu!', 'Vui lòng khởi tạo ít nhất 1 câu hỏi.', 'warning'); return; }
     const invalid = validateHomework();
     if (invalid) { Swal.fire(invalid[0], invalid[1], 'warning'); return; }
 
-    const { count: subCount } = await sb.from('homework_submissions').select('id', { count: 'exact', head: true }).eq('lesson_id', hwLessonId);
+    const lessonId = hwLessonId;
+    const { count: subCount } = await sb.from('homework_submissions').select('id', { count: 'exact', head: true }).eq('lesson_id', lessonId);
     if (subCount > 0) { Swal.fire('Không thể sửa đề', `Bài này đã có ${subCount} bài nộp của học sinh. Sửa đề lúc này sẽ làm lệch kết quả đã chấm.`, 'warning'); return; }
 
-    Swal.fire({ title: 'Đang đồng bộ cơ sở dữ liệu...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-    const run = async p => { const { error } = await p; if (error) throw error; };
-
+    loadingDialog('Đang đồng bộ cơ sở dữ liệu...');
+    let newIds = [];
     try {
         await run(sb.from('lesson_homework_config').upsert({
-            lesson_id: hwLessonId, homework_type: $('hw-type').value, video_solution: $('hw-video').value.trim() || null
+            lesson_id: lessonId, homework_type: $('hw-type').value, video_solution: $('hw-video').value.trim() || null
         }, { onConflict: 'lesson_id' }));
 
-        // Dọn câu hỏi + đáp án cũ (đáp án trước vì có khóa ngoại)
-        const { data: oldQs } = await sb.from('homework_questions').select('id').eq('lesson_id', hwLessonId);
-        if (oldQs?.length) await run(sb.from('homework_choices').delete().in('question_id', oldQs.map(q => q.id)));
-        await run(sb.from('homework_questions').delete().eq('lesson_id', hwLessonId));
+        // Thêm đề MỚI trước, xóa đề CŨ sau: nếu bước thêm lỗi, đề cũ vẫn còn nguyên
+        const { data: oldQs } = await sb.from('homework_questions').select('id').eq('lesson_id', lessonId);
+        const oldIds = (oldQs || []).map(q => q.id);
 
         const { data: insertedQs, error: insQErr } = await sb.from('homework_questions').insert(hwQuestions.map(q => ({
-            lesson_id: hwLessonId, order_index: q.so_cau, question_type: q.type,
+            lesson_id: lessonId, order_index: q.so_cau, question_type: q.type,
             question: q.noi_dung || '', image_url: q.image_url || null, score: 1
         }))).select();
         if (insQErr) throw insQErr;
+        newIds = insertedQs.map(q => q.id);
 
         const choices = [];
         insertedQs.forEach(iq => {
@@ -1034,13 +1070,16 @@ async function saveHomeworkConfig() {
         });
         if (choices.length) await run(sb.from('homework_choices').insert(choices));
 
+        await removeQuestionsByIds(oldIds);
+
         Swal.fire({ icon: 'success', title: 'Lưu cấu hình thành công!', timer: 1200, showConfirmButton: false });
-        delete hwDraftMap[String(hwLessonId)];
-        closeHwPanel(false); // không ghi lại nháp cũ sau khi đã lưu
+        delete hwDraftMap[String(lessonId)];
+        closeHwPanel(false);
         await fetchLessons();
     } catch (err) {
         console.error(err);
-        Swal.fire('Lỗi đồng bộ!', err.message, 'error');
+        try { await removeQuestionsByIds(newIds); } catch (e) { console.error('Dọn đề mới lỗi:', e); }
+        Swal.fire('Lỗi đồng bộ!', err.message + ' (đề cũ được giữ nguyên, hãy thử lưu lại)', 'error');
     }
 }
 
@@ -1208,12 +1247,14 @@ async function editHomeworkDeadline(assignmentId) {
 }
 
 // ===================== THÊM / SỬA / XÓA BÀI HỌC =====================
-// Upload PDF tài liệu. Trả { ok, doc }. Lỗi được báo rõ, không nuốt âm thầm.
+// Upload PDF tài liệu lên bucket "documents". Trả { ok, doc }; lỗi được báo rõ, không nuốt âm thầm.
+// Lưu cả url lẫn path để sau này tái sử dụng file / đổi bucket / tạo signed URL mà không phải đoán lại đường dẫn.
 async function uploadLessonDocument(file) {
     if (!file) return { ok: true, doc: null };
+    const path = `${Date.now()}-${slugify(file.name)}`;
     try {
-        const url = await uploadToBucket('documents', `${Date.now()}-${slugify(file.name)}`, file);
-        return { ok: true, doc: { name: file.name, url } };
+        const url = await uploadToBucket('documents', path, file);
+        return { ok: true, doc: { name: file.name, url, path } };
     } catch (err) {
         console.error('Upload documents error:', err);
         await Swal.fire({ icon: 'error', title: 'Tải tài liệu PDF thất bại!', html: `Chi tiết lỗi: ${esc(err.message)}<br><span class="text-xs text-gray-500">Thường do bucket <b>documents</b> chưa có Policy cho phép INSERT.</span>` });
@@ -1223,8 +1264,14 @@ async function uploadLessonDocument(file) {
 
 function lessonFormHtml(l = null) {
     const docs = l ? parseDocs(l.documents) : [];
-    const sel = (cond) => cond ? 'selected' : '';
     const status = l ? l.status : 'Active';
+    const sel = cond => cond ? 'selected' : '';
+    const docList = docs.length ? `
+        <div class="mb-2 space-y-1 p-3 rounded-xl bg-gray-50 border border-gray-100">
+            <div class="text-[10px] text-gray-400 font-bold uppercase mb-1">Tài liệu hiện có (bỏ tick để gỡ khỏi bài này)</div>
+            ${docs.map((d, i) => `<label class="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">
+                <input type="checkbox" class="swal-keep-doc" value="${i}" checked> <i class="fas fa-file-pdf text-red-400"></i> ${esc(d.name)}</label>`).join('')}
+        </div>` : '';
     return `<div class="text-left space-y-3">
         <div><label class="text-[10px] font-bold text-gray-400 uppercase block mb-1">Tiêu đề bài học *</label>
             <input id="swal-title" class="w-full p-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ví dụ: Bài 1 - Ôn tập căn bậc hai" value="${esc(l?.title)}"></div>
@@ -1244,10 +1291,11 @@ function lessonFormHtml(l = null) {
                     <option value="true" ${sel(l?.is_free)}>🔓 Miễn phí (Free)</option>
                 </select></div>
         </div>
-        <div><label class="text-[10px] font-bold text-gray-400 uppercase block mb-1">${l ? 'Cập nhật' : ''} Tài liệu PDF
-                ${l ? (docs.length ? `<span class="text-green-600 normal-case font-normal">(hiện có: ${docs.map(d => esc(d.name)).join(', ')})</span>` : '<span class="text-gray-400 normal-case font-normal">(chưa có tài liệu nào)</span>') : ''}</label>
+        <p class="text-[10px] text-amber-600 -mt-1">Bài chỉ xem thử được khi vừa <b>Miễn phí</b> vừa ở trạng thái <b>Mở</b>.</p>
+        <div><label class="text-[10px] font-bold text-gray-400 uppercase block mb-1">${l ? 'Thêm' : ''} Tài liệu PDF</label>
+            ${docList}
             <input id="swal-file" type="file" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700" accept=".pdf">
-            ${l ? '<p class="text-[10px] text-gray-400 italic mt-1">Chọn file mới sẽ thay thế tài liệu cũ. Để trống nếu không muốn đổi.</p>' : ''}</div>
+            ${l ? '<p class="text-[10px] text-gray-400 italic mt-1">File mới được thêm vào danh sách. Gỡ tài liệu chỉ bỏ liên kết với bài này, file trong kho lưu trữ vẫn giữ nguyên.</p>' : ''}</div>
     </div>`;
 }
 function readLessonForm() {
@@ -1255,7 +1303,8 @@ function readLessonForm() {
     if (!title) { Swal.showValidationMessage('Vui lòng điền tên bài học!'); return false; }
     return {
         title, video: $('swal-video').value.trim(), insight: $('swal-insight').value,
-        status: $('swal-status').value, isFree: $('swal-free').value === 'true', file: $('swal-file').files[0]
+        status: $('swal-status').value, isFree: $('swal-free').value === 'true', file: $('swal-file').files[0],
+        keepDocIdx: new Set([...document.querySelectorAll('.swal-keep-doc:checked')].map(i => Number(i.value)))
     };
 }
 
@@ -1267,7 +1316,7 @@ async function addNewLesson() {
     });
     if (!f) return;
 
-    Swal.fire({ title: 'Đang lưu...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    loadingDialog('Đang lưu...');
 
     const docs = [];
     if (f.file) {
@@ -1289,7 +1338,7 @@ async function addNewLesson() {
 }
 
 async function editLesson(id) {
-    Swal.fire({ title: 'Đang tải...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    loadingDialog('Đang tải...');
     const { data: lesson, error } = await sb.from('lessons').select('*').eq('id', id).single();
     if (error) { Swal.fire('Lỗi!', 'Không thể lấy thông tin bài học', 'error'); return; }
 
@@ -1300,20 +1349,21 @@ async function editLesson(id) {
     });
     if (!f) return;
 
-    Swal.fire({ title: 'Đang cập nhật...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    loadingDialog('Đang cập nhật...');
 
-    const patch = { title: f.title, video_url: f.video || null, insight: f.insight || null, status: f.status, is_free: f.isFree };
+    // Giữ lại các tài liệu còn được tick, rồi thêm file mới (nếu có)
+    const docs = parseDocs(lesson.documents).filter((_, i) => f.keepDocIdx.has(i));
     if (f.file) {
         const up = await uploadLessonDocument(f.file);
-        if (up.doc) patch.documents = [up.doc];
+        if (up.doc) docs.push(up.doc);
         else {
-            const cont = await Swal.fire({ title: 'Vẫn cập nhật các thông tin khác?', text: 'Tài liệu PDF giữ nguyên như cũ do upload thất bại. Các thông tin khác vẫn sẽ được lưu.', icon: 'question', showCancelButton: true, confirmButtonText: 'Vẫn cập nhật', cancelButtonText: 'Hủy, để tôi kiểm tra lại', confirmButtonColor: '#1e3a8a' });
+            const cont = await Swal.fire({ title: 'Vẫn cập nhật các thông tin khác?', text: 'File PDF mới chưa được thêm do upload thất bại. Các thông tin khác vẫn sẽ được lưu.', icon: 'question', showCancelButton: true, confirmButtonText: 'Vẫn cập nhật', cancelButtonText: 'Hủy, để tôi kiểm tra lại', confirmButtonColor: '#1e3a8a' });
             if (!cont.isConfirmed) return;
         }
     }
 
     try {
-        await updateLesson(id, patch);
+        await updateLesson(id, { title: f.title, video_url: f.video || null, insight: f.insight || null, status: f.status, is_free: f.isFree, documents: docs });
         Swal.fire({ icon: 'success', title: 'Đã cập nhật!', timer: 1000, showConfirmButton: false });
     } catch (err) { Swal.fire('Lỗi!', err.message, 'error'); }
     fetchLessons();
@@ -1325,7 +1375,6 @@ async function deleteLesson(id) {
         icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Xóa', cancelButtonText: 'Hủy'
     });
     if (!res.isConfirmed) return;
-    const run = async p => { const { error } = await p; if (error) throw error; };
     try {
         // 1. Bài nộp của học sinh (và file/đáp án con)
         const { data: subs } = await sb.from('homework_submissions').select('id').eq('lesson_id', id);
@@ -1341,8 +1390,7 @@ async function deleteLesson(id) {
         await run(sb.from('homework_assignments').delete().eq('lesson_id', id));
         // 3. Đề bài: đáp án -> câu hỏi -> cấu hình
         const { data: qs } = await sb.from('homework_questions').select('id').eq('lesson_id', id);
-        if (qs?.length) await run(sb.from('homework_choices').delete().in('question_id', qs.map(q => q.id)));
-        await run(sb.from('homework_questions').delete().eq('lesson_id', id));
+        await removeQuestionsByIds((qs || []).map(q => q.id));
         await run(sb.from('lesson_homework_config').delete().eq('lesson_id', id));
         // 4. Thông báo, lượt xem, và cuối cùng là bài học
         await run(sb.from('notifications').delete().eq('lesson_id', id));
