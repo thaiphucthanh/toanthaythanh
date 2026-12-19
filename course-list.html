@@ -27,7 +27,7 @@
 </head>
 <body class="bg-gray-50 flex h-screen overflow-hidden">
 
-<aside class="w-72 flex-shrink-0 bg-blue-900 text-white flex flex-col shadow-xl z-50">
+<aside id="sidebar" class="w-60 flex-shrink-0 bg-blue-900 text-white flex flex-col shadow-xl z-50">
     <div class="p-6 flex items-center gap-3 border-b border-blue-800">
         <a href="admin.html" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
             <img src="logo.png" class="w-12 h-12 rounded-full bg-white p-1">
@@ -89,16 +89,21 @@
 </aside>
 
 <main class="flex-1 min-w-0 flex flex-col overflow-hidden">
-    <header class="bg-white shadow-sm p-4 px-8 flex justify-between items-center border-b flex-shrink-0">
-        <h2 class="text-xl font-black text-blue-900 uppercase">Hệ thống khóa học</h2>
+    <header class="bg-white shadow-sm py-3 px-5 flex justify-between items-center border-b flex-shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+            <button onclick="toggleSidebar()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-blue-50 text-blue-900 hover:bg-blue-100 transition-all flex-shrink-0" title="Thu gọn / mở menu để xem rộng hơn">
+                <i class="fas fa-bars"></i>
+            </button>
+            <h2 class="text-xl font-black text-blue-900 uppercase truncate">Hệ thống khóa học</h2>
+        </div>
         <div class="flex items-center gap-3">
             <span class="text-sm font-bold text-blue-900 hidden sm:inline">Chào Thầy Thành</span>
             <img src="logo.png" class="w-10 h-10 rounded-full border border-blue-900 p-0.5">
         </div>
     </header>
 
-    <div class="p-4 md:p-8 flex-1 overflow-y-auto bg-gray-50 custom-scrollbar">
-        <div class="max-w-6xl mx-auto">
+    <div class="p-3 md:p-5 flex-1 overflow-y-auto bg-gray-50 custom-scrollbar">
+        <div class="w-full">
 
             <!-- Thống kê nhanh -->
             <div class="grid grid-cols-3 gap-3 md:gap-4 mb-6">
@@ -146,9 +151,9 @@
                     <table class="w-full text-left border-collapse table-fixed min-w-[760px]">
                         <colgroup>
                             <col>
-                            <col style="width:120px">
                             <col style="width:130px">
-                            <col style="width:170px">
+                            <col style="width:140px">
+                            <col style="width:180px">
                         </colgroup>
                         <thead>
                             <tr class="bg-gray-50/50 border-b border-gray-100">
@@ -406,6 +411,13 @@
             fetchCourses();
         }
     }
+
+    // Ẩn/hiện menu trái để bảng chiếm toàn bộ chiều ngang (nhớ lựa chọn cho lần sau)
+    function toggleSidebar() {
+        const hidden = $('sidebar').classList.toggle('hidden');
+        try { localStorage.setItem('admin_sidebar_hidden', hidden ? '1' : '0'); } catch (e) {}
+    }
+    try { if (localStorage.getItem('admin_sidebar_hidden') === '1') $('sidebar').classList.add('hidden'); } catch (e) {}
 
     function toggleSubmenu(id, element) {
         $(id).classList.toggle('show');
