@@ -6,158 +6,159 @@
     <title>Danh sách khóa học - Toán thầy Thành</title>
     <link rel="icon" type="image/png" href="logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
         body { font-family: 'Inter', sans-serif; }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 10px; }
         .sidebar-item { cursor: pointer; transition: all 0.3s; border-radius: 15px; margin: 0 10px; }
         .sidebar-item:hover { background: rgba(255,255,255,0.1); }
         .submenu { max-height: 0; overflow: hidden; transition: all 0.3s ease-out; background: rgba(0,0,0,0.2); }
         .submenu.show { max-height: 500px; margin-top: 5px; }
         .rotate-180 { transform: rotate(180deg); }
+        /* Cắt chữ dài gọn gàng, không đè sang cột bên cạnh */
+        .clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+        .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+        .swal-field { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #e5e7eb; outline: none; font-size: 14px; font-family: 'Inter', sans-serif; }
+        .swal-field:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
     </style>
 </head>
 <body class="bg-gray-50 flex h-screen overflow-hidden">
 
-    <aside class="w-72 bg-blue-900 text-white flex flex-col shadow-xl z-50">
-        <div class="p-6 flex items-center gap-3 border-b border-blue-800">
-            <a href="admin.html" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
-                <img src="logo.png" class="w-12 h-12 rounded-full bg-white p-1">
-                <div>
-                    <div class="font-black text-lg leading-tight text-white uppercase">Toán</div>
-                    <div class="text-[10px] text-blue-200 uppercase tracking-widest">Thầy Thành Cổng Admin</div>
-                </div>
-            </a>
+<aside class="w-72 flex-shrink-0 bg-blue-900 text-white flex flex-col shadow-xl z-50">
+    <div class="p-6 flex items-center gap-3 border-b border-blue-800">
+        <a href="admin.html" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <img src="logo.png" class="w-12 h-12 rounded-full bg-white p-1">
+            <div>
+                <div class="font-black text-lg leading-tight text-white uppercase">Toán</div>
+                <div class="text-[10px] text-blue-200 uppercase tracking-widest">Thầy Thành Cổng Admin</div>
+            </div>
+        </a>
+    </div>
+
+    <nav class="flex-1 mt-4 overflow-y-auto custom-scrollbar">
+        <a href="admin.html" class="sidebar-item p-4 flex items-center gap-3 mb-1">
+            <i class="fas fa-home w-5 text-blue-300"></i><span class="font-bold">Trang Welcome</span>
+        </a>
+
+        <div class="menu-parent">
+            <div class="sidebar-item p-4 flex items-center justify-between" onclick="toggleSubmenu('user-menu', this)">
+                <div class="flex items-center gap-3"><i class="fas fa-users w-5 text-blue-300"></i><span class="font-bold">Quản lý người dùng</span></div>
+                <i class="fas fa-chevron-down text-[10px] arrow-icon transition-transform"></i>
+            </div>
+            <div id="user-menu" class="submenu">
+                <a href="user-list.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-list-ul mr-2"></i>Danh sách người dùng</a>
+                <a href="add-user.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-user-plus mr-2"></i>Thêm mới</a>
+            </div>
         </div>
 
-        <nav class="flex-1 mt-4 overflow-y-auto custom-scrollbar">
-            <a href="admin.html" class="sidebar-item p-4 flex items-center gap-3 mb-1">
-                <i class="fas fa-home w-5 text-blue-300"></i>
-                <span class="font-bold">Trang Welcome</span>
-            </a>
-
-            <div class="menu-parent">
-                <div class="sidebar-item p-4 flex items-center justify-between" onclick="toggleSubmenu('user-menu', this)">
-                    <div class="flex items-center gap-3">
-                        <i class="fas fa-users w-5 text-blue-300"></i>
-                        <span class="font-bold">Quản lý người dùng</span>
-                    </div>
-                    <i class="fas fa-chevron-down text-[10px] arrow-icon transition-transform"></i>
-                </div>
-                <div id="user-menu" class="submenu">
-                    <a href="user-list.html" class="block py-3 pl-12 text-sm hover:text-yellow-400 italic">
-                        <i class="fas fa-list-ul mr-2"></i> Danh sách người dùng
-                    </a>
-                    <a href="add-user.html" class="block py-3 pl-12 text-sm hover:text-yellow-400 italic">
-                        <i class="fas fa-user-plus mr-2"></i> Thêm mới
-                    </a>
-                </div>
+        <div class="menu-parent">
+            <div class="sidebar-item p-4 flex items-center justify-between" onclick="toggleSubmenu('course-menu', this)">
+                <div class="flex items-center gap-3"><i class="fas fa-book w-5 text-blue-300"></i><span class="font-bold text-yellow-400">Quản lý khóa học</span></div>
+                <i class="fas fa-chevron-down text-[10px] arrow-icon transition-transform rotate-180"></i>
             </div>
-
-            <div class="menu-parent">
-                <div class="sidebar-item p-4 flex items-center justify-between" onclick="toggleSubmenu('course-menu', this)">
-                    <div class="flex items-center gap-3">
-                        <i class="fas fa-book w-5 text-blue-300"></i>
-                        <span class="font-bold text-yellow-400">Quản lý khóa học</span>
-                    </div>
-                    <i class="fas fa-chevron-down text-[10px] arrow-icon transition-transform rotate-180"></i>
-                </div>
-                <div id="course-menu" class="submenu show">
-                    <a href="course-list.html" class="block py-3 pl-12 text-sm text-yellow-400 font-bold border-l-4 border-yellow-400 bg-blue-800/50">
-                        <i class="fas fa-list-ul mr-2"></i>Danh sách khóa học
-                    </a>
-                    <a href="add-course.html" class="block py-3 pl-12 text-sm hover:text-yellow-400">
-                        <i class="fas fa-plus-circle mr-2 opacity-70"></i>Thêm khóa học mới
-                    </a>
-                    <a href="student-lesson-progress.html" class="block py-3 pl-12 text-sm hover:text-yellow-400">
-                        <i class="fas fa-chart-bar mr-2"></i> Tiến độ học viên
-                    </a>
-                    <a href="cham-btvn.html" class="block py-3 pl-12 text-sm hover:text-yellow-400">
-                      <i class="fas fa-marker mr-2 opacity-70"></i>Chấm bài tập về nhà
-                    </a>
-                </div>
+            <div id="course-menu" class="submenu show">
+                <a href="course-list.html" class="block py-3 pl-12 text-sm text-yellow-400 font-bold border-l-4 border-yellow-400 bg-blue-800/50"><i class="fas fa-list-ul mr-2"></i>Danh sách khóa học</a>
+                <a href="add-course.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-plus-circle mr-2 opacity-70"></i>Thêm khóa học mới</a>
+                <a href="course-class.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-chalkboard-teacher mr-2 opacity-70"></i>Quản lý Gen & Lớp</a>
+                <a href="student-lesson-progress.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-chart-bar mr-2 opacity-70"></i>Tiến độ học viên</a>
+                <a href="cham-btvn.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-marker mr-2 opacity-70"></i>Chấm bài tập về nhà</a>
             </div>
-
-            <div class="menu-parent">
-                <div class="sidebar-item p-4 flex items-center justify-between" onclick="toggleSubmenu('exam-menu', this)">
-                    <div class="flex items-center gap-3">
-                        <i class="fas fa-book w-5 text-blue-300"></i>
-                        <span class="font-bold">Quản lý thi Online</span>
-                    </div>
-                    <i class="fas fa-chevron-down text-[10px] arrow-icon transition-transform"></i>
-                </div>
-                <div id="exam-menu" class="submenu flex flex-col bg-black/20 rounded-lg mt-1 ml-2 overflow-hidden transition-all">
-                    <a href="exam.html" class="block py-3 pl-12 text-sm hover:text-yellow-400">
-                        <i class="fas fa-database opacity-70"></i> Ngân hàng câu hỏi
-                    </a>
-                    <a href="exam-generate.html" class="block py-3 pl-12 text-sm hover:text-yellow-400">
-                        <i class="fas fa-random opacity-70"></i> Trộn đề & Tạo kỳ thi
-                    </a>
-                    <a href="exam-results.html" class="block py-3 pl-12 text-sm hover:text-yellow-400">
-                        <i class="fas fa-poll opacity-70"></i> Kết quả làm bài
-                    </a>
-                </div>
-            </div>
-        </nav>
-        <div class="p-4 border-t border-blue-800">
-
-            <a href="trangchu.html"
-                class="flex items-center gap-3 text-blue-300 hover:text-white transition-all p-3 rounded-xl hover:bg-white/5">
-
-                <i class="fas fa-arrow-left"></i>
-
-                <span class="text-sm font-bold">
-                    Quay lại trang chủ
-                </span>
-            </a>
         </div>
-    </aside>
 
-    <main class="flex-1 flex flex-col overflow-hidden">
-        <header class="bg-white shadow-sm p-4 px-8 flex justify-between items-center border-b">
-            <h2 class="text-xl font-black text-blue-900 uppercase">Hệ thống khóa học</h2>
-            <div class="flex items-center gap-3">
-                <span class="text-sm font-bold text-blue-900">Chào Thầy Thành</span>
-                <img src="logo.png" class="w-10 h-10 rounded-full border border-blue-900 p-0.5">
+        <div class="menu-parent">
+            <div class="sidebar-item p-4 flex items-center justify-between" onclick="toggleSubmenu('exam-menu', this)">
+                <div class="flex items-center gap-3"><i class="fas fa-graduation-cap w-5 text-blue-300"></i><span class="font-bold">Quản lý thi Online</span></div>
+                <i class="fas fa-chevron-down text-[10px] arrow-icon transition-transform"></i>
             </div>
-        </header>
+            <div id="exam-menu" class="submenu">
+                <a href="exam.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-database mr-2 opacity-70"></i>Ngân hàng câu hỏi</a>
+                <a href="exam-generate.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-random mr-2 opacity-70"></i>Trộn đề & Tạo kỳ thi</a>
+                <a href="exam-results.html" class="block py-3 pl-12 text-sm hover:text-yellow-400"><i class="fas fa-poll mr-2 opacity-70"></i>Kết quả làm bài</a>
+            </div>
+        </div>
+    </nav>
 
-        <div class="p-8 flex-1 overflow-y-auto bg-gray-50 custom-scrollbar">
+    <div class="p-4 border-t border-blue-800">
+        <a href="trangchu.html" class="flex items-center gap-3 text-blue-300 hover:text-white transition-all p-3 rounded-xl hover:bg-white/5">
+            <i class="fas fa-arrow-left"></i><span class="text-sm font-bold">Quay lại trang chủ</span>
+        </a>
+    </div>
+</aside>
+
+<main class="flex-1 min-w-0 flex flex-col overflow-hidden">
+    <header class="bg-white shadow-sm p-4 px-8 flex justify-between items-center border-b flex-shrink-0">
+        <h2 class="text-xl font-black text-blue-900 uppercase">Hệ thống khóa học</h2>
+        <div class="flex items-center gap-3">
+            <span class="text-sm font-bold text-blue-900 hidden sm:inline">Chào Thầy Thành</span>
+            <img src="logo.png" class="w-10 h-10 rounded-full border border-blue-900 p-0.5">
+        </div>
+    </header>
+
+    <div class="p-4 md:p-8 flex-1 overflow-y-auto bg-gray-50 custom-scrollbar">
+        <div class="max-w-6xl mx-auto">
+
+            <!-- Thống kê nhanh -->
+            <div class="grid grid-cols-3 gap-3 md:gap-4 mb-6">
+                <div class="bg-white rounded-2xl p-4 border border-gray-100 text-center">
+                    <div class="text-2xl font-black text-blue-900" id="stat-total">--</div>
+                    <div class="text-[10px] font-bold text-gray-400 uppercase">Tổng khóa học</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-green-100 text-center">
+                    <div class="text-2xl font-black text-green-600" id="stat-active">--</div>
+                    <div class="text-[10px] font-bold text-gray-400 uppercase">Hoạt động</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-red-100 text-center">
+                    <div class="text-2xl font-black text-red-500" id="stat-inactive">--</div>
+                    <div class="text-[10px] font-bold text-gray-400 uppercase">Tạm dừng</div>
+                </div>
+            </div>
+
             <div class="bg-white rounded-[30px] shadow-sm border border-gray-100 overflow-hidden">
-                
-                <div class="p-6 border-b border-gray-50 flex flex-wrap gap-4 justify-between items-center">
-                    <div class="relative w-full md:w-96">
-                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" id="course-search" placeholder="Tìm tên khóa học..." 
-                               class="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:border-blue-500 outline-none transition-all font-medium text-sm">
+
+                <div class="p-4 md:p-6 border-b border-gray-100 flex flex-wrap gap-3 justify-between items-center">
+                    <div class="flex flex-wrap gap-3 flex-1 min-w-0">
+                        <div class="relative flex-1 min-w-[220px] max-w-md">
+                            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="course-search" placeholder="Tìm tên hoặc mô tả khóa học..."
+                                   class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:border-blue-500 outline-none transition-all font-medium text-sm">
+                        </div>
+                        <select id="status-filter" class="px-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl outline-none text-sm font-bold text-gray-600 focus:border-blue-500">
+                            <option value="all">Tất cả trạng thái</option>
+                            <option value="active">Hoạt động</option>
+                            <option value="inactive">Tạm dừng</option>
+                        </select>
                     </div>
-                    
-                    <div class="flex gap-2">
+
+                    <div class="flex gap-2 flex-shrink-0">
                         <button onclick="fetchCourses()" class="p-3 px-5 bg-blue-50 text-blue-600 rounded-2xl hover:bg-blue-100 transition-all font-bold flex items-center gap-2 text-sm">
-                            <i class="fas fa-sync-alt" id="refresh-icon"></i>
-                            <span>Tải lại dữ liệu</span>
+                            <i class="fas fa-sync-alt" id="refresh-icon"></i><span class="hidden sm:inline">Tải lại</span>
                         </button>
                         <a href="add-course.html" class="p-3 px-6 bg-blue-900 text-white rounded-2xl hover:bg-blue-800 transition-all font-bold flex items-center gap-2 shadow-lg shadow-blue-900/20 text-sm">
-                            <i class="fas fa-plus"></i>
-                            <span>Tạo khóa học</span>
+                            <i class="fas fa-plus"></i><span>Tạo khóa học</span>
                         </a>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse table-fixed min-w-[760px]">
+                        <colgroup>
+                            <col>
+                            <col style="width:120px">
+                            <col style="width:130px">
+                            <col style="width:170px">
+                        </colgroup>
                         <thead>
                             <tr class="bg-gray-50/50 border-b border-gray-100">
-                                <th class="p-5 text-[10px] font-black text-blue-900 uppercase tracking-widest pl-8">Thông tin khóa học</th>
-                                <th class="p-5 text-[10px] font-black text-blue-900 uppercase tracking-widest">Ngày tạo</th>
-                                <th class="p-5 text-[10px] font-black text-blue-900 uppercase tracking-widest">Trạng thái</th>
-                                <th class="p-5 text-[10px] font-black text-blue-900 uppercase tracking-widest text-center">Thao tác</th>
+                                <th class="p-4 text-[10px] font-black text-blue-900 uppercase tracking-widest pl-6">Thông tin khóa học</th>
+                                <th class="p-4 text-[10px] font-black text-blue-900 uppercase tracking-widest">Ngày tạo</th>
+                                <th class="p-4 text-[10px] font-black text-blue-900 uppercase tracking-widest">Trạng thái</th>
+                                <th class="p-4 text-[10px] font-black text-blue-900 uppercase tracking-widest text-center">Thao tác</th>
                             </tr>
                         </thead>
-                        <tbody id="course-table-body" class="divide-y divide-gray-50 text-sm">
-                            </tbody>
+                        <tbody id="course-table-body" class="divide-y divide-gray-50 text-sm"></tbody>
                     </table>
                 </div>
 
@@ -166,132 +167,252 @@
                 </div>
             </div>
         </div>
-    </main>
+    </div>
+</main>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        const SUPABASE_URL = 'https://rznyagxrshwwocsvrabe.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_nIlU5_ViUwLqJr91B-bGDg_hFgRPuW5';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = 'https://rznyagxrshwwocsvrabe.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_nIlU5_ViUwLqJr91B-bGDg_hFgRPuW5';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        let allCourses = [];
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const RLS_MSG = 'Không có dòng nào được cập nhật. Nhiều khả năng Policy (RLS) của bảng "courses" đang chặn tài khoản này.';
 
-        async function fetchCourses() {
-            const icon = document.getElementById('refresh-icon');
-            const loading = document.getElementById('loading');
-            const tbody = document.getElementById('course-table-body');
-            
-            icon.classList.add('animate-spin');
-            loading.classList.remove('hidden');
-            tbody.innerHTML = '';
+    let allCourses = [];
 
-            const { data, error } = await supabaseClient
-                .from('courses')
-                .select('*')
-                .order('created_at', { ascending: false });
+    // ============ TẢI DỮ LIỆU ============
+    async function fetchCourses() {
+        $('refresh-icon').classList.add('animate-spin');
+        $('loading').classList.remove('hidden');
+        $('course-table-body').innerHTML = '';
 
-            icon.classList.remove('animate-spin');
-            loading.classList.add('hidden');
+        const { data, error } = await sb.from('courses').select('*').order('created_at', { ascending: false });
 
-            if (error) {
-                alert('Lỗi: ' + error.message);
-                return;
-            }
+        $('refresh-icon').classList.remove('animate-spin');
+        $('loading').classList.add('hidden');
 
-            allCourses = data;
-            renderTable(allCourses);
+        if (error) { Swal.fire('Lỗi tải dữ liệu', error.message, 'error'); return; }
+        allCourses = data || [];
+        applyFilters();
+    }
+
+    function updateStats() {
+        $('stat-total').innerText = allCourses.length;
+        $('stat-active').innerText = allCourses.filter(c => c.status === 'active').length;
+        $('stat-inactive').innerText = allCourses.filter(c => c.status !== 'active').length;
+    }
+
+    // ============ HIỂN THỊ ============
+    function thumbHtml(c) {
+        return c.thumbnail_url
+            ? `<img src="${esc(c.thumbnail_url)}" alt="" class="w-14 h-14 rounded-xl object-cover border border-gray-100 flex-shrink-0 bg-gray-100"
+                    onerror="this.outerHTML='<div class=&quot;w-14 h-14 rounded-xl bg-blue-50 text-blue-300 flex items-center justify-center flex-shrink-0&quot;><i class=&quot;fas fa-image&quot;></i></div>'">`
+            : `<div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-300 flex items-center justify-center flex-shrink-0"><i class="fas fa-book-open"></i></div>`;
+    }
+
+    function renderTable(courses) {
+        const tbody = $('course-table-body');
+        if (!courses.length) {
+            tbody.innerHTML = `<tr><td colspan="4" class="p-10 text-center text-gray-400 italic">Không có khóa học nào phù hợp.</td></tr>`;
+            return;
         }
-
-        function renderTable(courses) {
-            const tbody = document.getElementById('course-table-body');
-            if (courses.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="p-10 text-center text-gray-400 italic">Chưa có dữ liệu khóa học.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = courses.map(course => `
-                <tr class="hover:bg-blue-50/20 transition-colors">
-                    <td class="p-5 pl-8">
-                        <a href="course-detail.html?id=${course.id}" class="font-bold text-blue-900 hover:text-blue-600 transition-colors cursor-pointer">${course.course_name}
-                        </a>
-                        <div class="text-[11px] text-gray-400 line-clamp-1">${course.description || 'Không có mô tả'}</div>
-                    </td>
-                    <td class="p-5">
-                        <div class="text-xs font-semibold text-gray-600 italic">
-                            ${new Date(course.created_at).toLocaleDateString('vi-VN')}
+        tbody.innerHTML = courses.map(c => {
+            const active = c.status === 'active';
+            return `
+            <tr class="hover:bg-blue-50/20 transition-colors align-middle">
+                <td class="p-4 pl-6">
+                    <div class="flex items-center gap-3 min-w-0">
+                        ${thumbHtml(c)}
+                        <div class="min-w-0 flex-1">
+                            <a href="course-detail.html?id=${esc(c.id)}" class="font-bold text-blue-900 hover:text-blue-600 transition-colors clamp-2" title="${esc(c.course_name)}">${esc(c.course_name)}</a>
+                            <div class="text-[11px] text-gray-400 clamp-1 mt-0.5" title="${esc(c.description || '')}">${esc(c.description) || 'Không có mô tả'}</div>
                         </div>
-                    </td>
-                    <td class="p-5">
-                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase ${course.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
-                            ${course.status === 'active' ? 'Hoạt động' : 'Tạm dừng'}
-                        </span>
-                    </td>
-                    <td class="p-5">
-                        <div class="flex items-center justify-center gap-2">
-                            <button onclick="toggleCourseStatus('${course.id}', '${course.status}')" 
-                                    class="p-2 ${course.status === 'active' ? 'text-green-600' : 'text-red-600'} hover:bg-gray-100 rounded-xl transition-all"
-                                    title="Đổi trạng thái">
-                                <i class="fas ${course.status === 'active' ? 'fa-toggle-on' : 'fa-toggle-off'} text-lg"></i>
-                            </button>
-                            
-                            <button onclick="editCourse('${course.id}')" class="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            
-                            <button onclick="deleteCourse('${course.id}')" class="p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-all">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `).join('');
-        }
+                    </div>
+                </td>
+                <td class="p-4">
+                    <div class="text-xs font-semibold text-gray-600 italic whitespace-nowrap">${c.created_at ? new Date(c.created_at).toLocaleDateString('vi-VN') : '---'}</div>
+                </td>
+                <td class="p-4">
+                    <span class="inline-block whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-black uppercase ${active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${active ? 'Hoạt động' : 'Tạm dừng'}</span>
+                </td>
+                <td class="p-4">
+                    <div class="flex items-center justify-center gap-2">
+                        <button onclick="toggleCourseStatus('${esc(c.id)}')" class="w-9 h-9 flex items-center justify-center ${active ? 'text-green-600' : 'text-red-600'} hover:bg-gray-100 rounded-xl transition-all" title="${active ? 'Tạm dừng khóa học' : 'Kích hoạt khóa học'}">
+                            <i class="fas ${active ? 'fa-toggle-on' : 'fa-toggle-off'} text-lg"></i>
+                        </button>
+                        <button onclick="editCourse('${esc(c.id)}')" class="w-9 h-9 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteCourse('${esc(c.id)}')" class="w-9 h-9 flex items-center justify-center text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-all" title="Xóa"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
 
-        // LOGIC BẬT TẮT QUAN TRỌNG
-        async function toggleCourseStatus(id, current) {
-            const next = current === 'active' ? 'inactive' : 'active';
-            
-            const { error } = await supabaseClient
-                .from('courses')
-                .update({ status: next })
-                .eq('id', id);
-
-            if (error) {
-                alert('Lỗi cập nhật: ' + error.message);
-            } else {
-                // Tải lại danh sách ngay lập tức để cập nhật UI
-                fetchCourses();
-            }
-        }
-
-        // TÌM KIẾM
-        document.getElementById('course-search').addEventListener('input', (e) => {
-            const kw = e.target.value.toLowerCase();
-            const filtered = allCourses.filter(c => 
-                c.course_name.toLowerCase().includes(kw) || 
-                (c.description && c.description.toLowerCase().includes(kw))
-            );
-            renderTable(filtered);
+    // ============ TÌM KIẾM + LỌC ============
+    function applyFilters() {
+        const kw = $('course-search').value.trim().toLowerCase();
+        const st = $('status-filter').value;
+        const list = allCourses.filter(c => {
+            const matchKw = !kw || (c.course_name || '').toLowerCase().includes(kw) || (c.description || '').toLowerCase().includes(kw);
+            const matchSt = st === 'all' || (st === 'active' ? c.status === 'active' : c.status !== 'active');
+            return matchKw && matchSt;
         });
+        updateStats();
+        renderTable(list);
+    }
+    $('course-search').addEventListener('input', applyFilters);
+    $('status-filter').addEventListener('change', applyFilters);
 
-        async function deleteCourse(id) {
-            if(confirm('Thầy chắc chắn muốn xóa khóa học này?')) {
-                await supabaseClient.from('courses').delete().eq('id', id);
-                fetchCourses();
+    // ============ BẬT / TẮT TRẠNG THÁI ============
+    async function toggleCourseStatus(id) {
+        const course = allCourses.find(c => String(c.id) === String(id));
+        if (!course) return;
+        const next = course.status === 'active' ? 'inactive' : 'active';
+        try {
+            const { data, error } = await sb.from('courses').update({ status: next }).eq('id', id).select('id');
+            if (error) throw error;
+            if (!data?.length) throw new Error(RLS_MSG);
+            course.status = next;
+            applyFilters();
+        } catch (err) {
+            Swal.fire('Lỗi cập nhật', err.message, 'error');
+            fetchCourses();
+        }
+    }
+
+    // ============ CHỈNH SỬA KHÓA HỌC ============
+    async function editCourse(id) {
+        const course = allCourses.find(c => String(c.id) === String(id));
+        if (!course) return;
+
+        const { value } = await Swal.fire({
+            title: '<span class="text-blue-900 font-black uppercase text-xl">Chỉnh sửa khóa học</span>',
+            width: 560,
+            html: `
+            <div class="text-left space-y-4">
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase block mb-1">Tên khóa học *</label>
+                    <input id="edit-name" class="swal-field" maxlength="200" value="${esc(course.course_name)}" placeholder="Ví dụ: Luyện thi vào 10 - Toán">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase block mb-1">Mô tả</label>
+                    <textarea id="edit-desc" class="swal-field resize-none" rows="4" placeholder="Giới thiệu ngắn về khóa học...">${esc(course.description)}</textarea>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase block mb-1">Link ảnh đại diện (URL)</label>
+                    <div class="flex gap-3 items-center">
+                        <input id="edit-thumb" class="swal-field flex-1" value="${esc(course.thumbnail_url)}" placeholder="https://...">
+                        <div id="edit-thumb-preview" class="w-14 h-14 rounded-xl bg-gray-100 border border-gray-200 flex-shrink-0 overflow-hidden flex items-center justify-center text-gray-300"><i class="fas fa-image"></i></div>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase block mb-1">Trạng thái</label>
+                    <select id="edit-status" class="swal-field font-bold">
+                        <option value="active" ${course.status === 'active' ? 'selected' : ''}>✅ Hoạt động</option>
+                        <option value="inactive" ${course.status !== 'active' ? 'selected' : ''}>⏸ Tạm dừng</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-400 pt-1">
+                    <span>ID: ${esc(course.id)}</span>
+                    <span>Ngày tạo: ${course.created_at ? new Date(course.created_at).toLocaleString('vi-VN') : '---'}</span>
+                </div>
+                <a href="course-detail.html?id=${esc(course.id)}" class="inline-flex items-center gap-2 text-xs font-bold text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-layer-group"></i> Quản lý chuyên đề & bài học của khóa này
+                </a>
+            </div>`,
+            showCancelButton: true,
+            confirmButtonText: '<i class="fas fa-save mr-1"></i> Lưu thay đổi',
+            cancelButtonText: 'Hủy',
+            confirmButtonColor: '#1e3a8a',
+            didOpen: () => {
+                const input = $('edit-thumb'), box = $('edit-thumb-preview');
+                const showPreview = () => {
+                    const url = input.value.trim();
+                    box.innerHTML = url
+                        ? `<img src="${esc(url)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i class=&quot;fas fa-triangle-exclamation text-red-300&quot;></i>'">`
+                        : '<i class="fas fa-image"></i>';
+                };
+                input.addEventListener('input', showPreview);
+                showPreview();
+            },
+            preConfirm: () => {
+                const name = $('edit-name').value.trim();
+                const thumb = $('edit-thumb').value.trim();
+                if (!name) { Swal.showValidationMessage('Tên khóa học không được để trống!'); return false; }
+                if (thumb && !/^https?:\/\//i.test(thumb)) { Swal.showValidationMessage('Link ảnh phải bắt đầu bằng http:// hoặc https://'); return false; }
+                return {
+                    course_name: name,
+                    description: $('edit-desc').value.trim() || null,
+                    thumbnail_url: thumb || null,
+                    status: $('edit-status').value
+                };
             }
+        });
+        if (!value) return;
+
+        try {
+            const { data, error } = await sb.from('courses').update(value).eq('id', id).select('id');
+            if (error) throw error;
+            if (!data?.length) throw new Error(RLS_MSG);
+            Object.assign(course, value);
+            applyFilters();
+            Swal.fire({ icon: 'success', title: 'Đã cập nhật khóa học!', timer: 1200, showConfirmButton: false });
+        } catch (err) {
+            Swal.fire('Lỗi cập nhật', err.message, 'error');
+        }
+    }
+
+    // ============ XÓA KHÓA HỌC ============
+    async function deleteCourse(id) {
+        const course = allCourses.find(c => String(c.id) === String(id));
+        if (!course) return;
+
+        // Khóa học có chuyên đề / học viên thì xóa dễ gây lỗi khóa ngoại hoặc mất dữ liệu -> báo trước
+        const [{ count: topicCount }, { count: enrollCount }] = await Promise.all([
+            sb.from('topics').select('id', { count: 'exact', head: true }).eq('course_id', id),
+            sb.from('course_enrollments').select('id', { count: 'exact', head: true }).eq('course_id', id)
+        ]);
+        if ((topicCount || 0) > 0 || (enrollCount || 0) > 0) {
+            await Swal.fire({
+                icon: 'warning',
+                title: 'Chưa thể xóa khóa học này',
+                html: `Khóa học <b>${esc(course.course_name)}</b> đang có <b>${topicCount || 0}</b> chuyên đề và <b>${enrollCount || 0}</b> học viên đăng ký.<br><br>
+                       <span class="text-sm text-gray-500">Để tránh mất dữ liệu, hãy chuyển khóa học sang <b>Tạm dừng</b> thay vì xóa. Nếu thật sự muốn xóa, cần xóa hết chuyên đề và gỡ học viên trước.</span>`,
+                confirmButtonText: 'Đã hiểu',
+                confirmButtonColor: '#1e3a8a'
+            });
+            return;
         }
 
-        function editCourse(id) { alert('Tính năng sửa khóa học ID: ' + id); }
+        const res = await Swal.fire({
+            icon: 'warning',
+            title: 'Xóa khóa học này?',
+            html: `<b>${esc(course.course_name)}</b><br><span class="text-sm text-gray-500">Không thể hoàn tác.</span>`,
+            showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Xóa', cancelButtonText: 'Hủy'
+        });
+        if (!res.isConfirmed) return;
 
-        function toggleSubmenu(id, element) {
-            const menu = document.getElementById(id);
-            const arrow = element.querySelector('.arrow-icon');
-            menu.classList.toggle('show');
-            if (arrow) arrow.classList.toggle('rotate-180');
+        try {
+            const { data, error } = await sb.from('courses').delete().eq('id', id).select('id');
+            if (error) throw error;
+            if (!data?.length) throw new Error('Không xóa được (có thể do Policy RLS chặn quyền DELETE).');
+            allCourses = allCourses.filter(c => String(c.id) !== String(id));
+            applyFilters();
+            Swal.fire({ icon: 'success', title: 'Đã xóa khóa học', timer: 1000, showConfirmButton: false });
+        } catch (err) {
+            Swal.fire('Lỗi xóa khóa học', err.message, 'error');
+            fetchCourses();
         }
+    }
 
-        // Chạy khi bắt đầu
-        fetchCourses();
-    </script>
+    function toggleSubmenu(id, element) {
+        $(id).classList.toggle('show');
+        element.querySelector('.arrow-icon')?.classList.toggle('rotate-180');
+    }
+
+    fetchCourses();
+</script>
 </body>
 </html>
