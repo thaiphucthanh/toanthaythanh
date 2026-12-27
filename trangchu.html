@@ -162,12 +162,46 @@
         }
         .lesson-card:hover .play-btn { transform: scale(1.12); background: #1d4ed8; }
 
-        /* ── Free playlist scrollbar ── */
-        #home-free-list::-webkit-scrollbar { width: 4px; }
-        #home-free-list::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
-        @media (min-width: 1024px) {
-            #free-playlist-wrap { height: 100% !important; }
+        /* ── Khối học thử miễn phí ── */
+        #videofree-section { scroll-margin-top: 90px; }
+        .free-shell {
+            background: linear-gradient(160deg, #020617 0%, #0f172a 60%, #052e2b 100%);
+            border-radius: 28px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06);
+            box-shadow: 0 24px 60px rgba(2,6,23,0.35);
         }
+        #home-free-list::-webkit-scrollbar, #home-free-filter::-webkit-scrollbar { width: 5px; height: 4px; }
+        #home-free-list::-webkit-scrollbar-thumb, #home-free-filter::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .free-item {
+            background: rgba(15,23,42,0.5); border: 1px solid rgba(255,255,255,0.06);
+            transition: background .2s, border-color .2s, transform .2s; cursor: pointer;
+        }
+        .free-item:hover { background: rgba(15,23,42,0.95); border-color: rgba(16,185,129,0.4); }
+        .free-item.active { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.7); }
+        .free-chip {
+            flex-shrink: 0; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            font-size: 10px; font-weight: 800; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+            color: #94a3b8; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            transition: all .2s;
+        }
+        .free-chip:hover { color: #e2e8f0; border-color: rgba(16,185,129,0.5); }
+        .free-chip.active { background: #10b981; border-color: #10b981; color: #022c22; }
+        .poster-play {
+            width: 76px; height: 76px; border-radius: 50%; background: rgba(16,185,129,0.95); color: #022c22;
+            display: flex; align-items: center; justify-content: center; font-size: 26px;
+            box-shadow: 0 0 0 10px rgba(16,185,129,0.22), 0 12px 30px rgba(0,0,0,0.45);
+            transition: transform .25s;
+        }
+        #home-video-poster:hover .poster-play { transform: translate(-50%,-50%) scale(1.1); }
+        .free-eq { display: none; align-items: flex-end; gap: 2px; height: 14px; flex-shrink: 0; }
+        .free-item.active .free-eq { display: flex; }
+        .free-eq span { width: 3px; background: #10b981; border-radius: 2px; animation: eqbar 1s ease-in-out infinite; }
+        .free-eq span:nth-child(2) { animation-delay: .2s; }
+        .free-eq span:nth-child(3) { animation-delay: .4s; }
+        @keyframes eqbar { 0%,100% { height: 4px; } 50% { height: 14px; } }
+
+        /* Ảnh thumbnail YouTube ở thẻ bài giảng (trước đây chưa có CSS nên không phủ kín khung 16:9) */
+        .yt-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
 
         /* ── Course card ── */
         .course-card {
@@ -427,36 +461,52 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col lg:flex-row" style="height:auto;">
-                <div class="flex-1 bg-slate-950 flex flex-col justify-between relative overflow-hidden" style="min-height:250px;">
-                    <div class="relative w-full bg-black flex items-center justify-center" style="aspect-ratio:16/9;">
-                        <div id="home-video-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 p-4 text-center z-10">
+            <div class="free-shell flex flex-col lg:flex-row">
+                <!-- Cột video -->
+                <div class="flex-1 min-w-0 flex flex-col">
+                    <div class="relative w-full bg-black" style="aspect-ratio:16/9;">
+                        <div id="home-video-placeholder" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-slate-400 p-4 text-center">
                             <i class="fas fa-circle-notch animate-spin text-3xl text-emerald-500 mb-2"></i>
                             <p class="font-bold text-xs">Đang chuẩn bị bài giảng thử...</p>
                         </div>
-                        <iframe id="home-main-player" class="w-full h-full hidden z-20" src="" frameborder="0"
+                        <button type="button" id="home-video-poster" class="hidden absolute inset-0 z-20 w-full h-full group" onclick="startHomePlayer()" aria-label="Phát bài giảng">
+                            <img id="home-poster-img" alt="" class="w-full h-full object-cover opacity-75 group-hover:opacity-95 transition">
+                            <span class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></span>
+                            <span class="poster-play absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"><i class="fas fa-play" style="margin-left:4px"></i></span>
+                        </button>
+                        <iframe id="home-main-player" class="hidden absolute inset-0 w-full h-full z-20" title="Bài giảng học thử" src="" frameborder="0"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowfullscreen></iframe>
                     </div>
-                    <div class="p-4 bg-slate-900 border-t border-slate-800 flex-shrink-0">
+                    <div class="p-4 md:p-5 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                            <span class="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">
                                 <i class="fas fa-unlock mr-1"></i> Xem Free
                             </span>
-                            <span id="home-playing-topic" class="text-gray-400 text-[10px] font-black uppercase tracking-widest">Đang tải...</span>
+                            <span id="home-playing-course" class="hidden items-center gap-1.5 bg-blue-500/15 text-blue-200 border border-blue-400/30 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wide max-w-full">
+                                <i class="fas fa-graduation-cap text-[9px] flex-shrink-0"></i><span id="home-playing-course-text" class="truncate"></span>
+                            </span>
                         </div>
-                        <h3 id="home-playing-title" class="text-sm md:text-base font-black mt-2 text-white line-clamp-1">Tiêu đề bài giảng</h3>
-                        <p id="home-playing-insight" class="text-xs text-gray-400 mt-1 italic line-clamp-2 border-l-2 border-emerald-500 pl-2">Ghi chú bài học của thầy...</p>
+                        <div id="home-playing-topic" class="mt-2.5 text-slate-400 text-[10px] font-bold uppercase tracking-widest">Đang tải...</div>
+                        <h3 id="home-playing-title" class="text-base md:text-lg font-black mt-1 text-white leading-snug">Tiêu đề bài giảng</h3>
+                        <p id="home-playing-insight" class="text-xs text-slate-400 mt-2 italic border-l-2 border-emerald-500 pl-2.5 leading-relaxed">Ghi chú bài học của thầy...</p>
                     </div>
                 </div>
-                <div class="w-full lg:w-[360px] border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col bg-slate-50/50" style="height:220px;" id="free-playlist-wrap">
-                    <div class="p-3.5 bg-gray-50 border-b border-gray-200 flex justify-between items-center flex-shrink-0">
-                        <span class="font-black text-xs text-slate-700 uppercase tracking-wider">
-                            Bài giảng dùng thử (<span id="home-free-count">0</span>)
-                        </span>
-                        <span class="text-[9px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">100% Miễn phí</span>
+
+                <!-- Danh sách bài -->
+                <div id="free-playlist-wrap" class="relative h-[340px] lg:h-auto lg:w-[390px] flex-shrink-0 border-t lg:border-t-0 lg:border-l border-white/10 bg-slate-900/60">
+                    <div class="absolute inset-0 flex flex-col">
+                        <div class="p-3.5 border-b border-white/10 flex-shrink-0">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-black text-xs text-slate-200 uppercase tracking-wider">
+                                    Bài giảng dùng thử (<span id="home-free-count">0</span>)
+                                </span>
+                                <span class="text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold flex-shrink-0">100% Miễn phí</span>
+                            </div>
+                            <div id="home-free-filter" class="hidden gap-1.5 overflow-x-auto mt-2.5 pb-1"></div>
+                        </div>
+                        <div id="home-free-list" class="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2"></div>
                     </div>
-                    <div id="home-free-list" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
                 </div>
             </div>
         </div>
@@ -839,7 +889,128 @@ async function loadLessons() {
     }
 }
 
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ── Học thử miễn phí ──
+let freeLessons = [];        // mỗi phần tử có thêm topicName, courseId, courseName
+let freeActiveIndex = -1;
+let freeCourseFilter = 'all';
+
+function stopHomePlayer() {
+    const player = $('home-main-player');
+    if (player) { player.src = ''; player.classList.add('hidden'); }
+}
+
+function showFreePoster(ytId) {
+    stopHomePlayer();
+    $('home-video-placeholder').classList.add('hidden');
+    const img = $('home-poster-img');
+    // maxresdefault không phải video nào cũng có (lỗi 404 hoặc ảnh 120px) -> lùi về hqdefault
+    img.onerror = () => { img.onerror = null; img.onload = null; img.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`; };
+    img.onload = () => { if (img.naturalWidth <= 120) img.onerror(); };
+    img.src = `https://img.youtube.com/vi/${ytId}/maxresdefault.jpg`;
+    $('home-video-poster').classList.remove('hidden');
+}
+
+function showPlayerMessage(msg) {
+    stopHomePlayer();
+    $('home-video-poster').classList.add('hidden');
+    const ph = $('home-video-placeholder');
+    ph.classList.remove('hidden');
+    ph.innerHTML = `<i class="fas fa-video-slash text-2xl text-slate-600 mb-2"></i><p class="font-bold text-xs">${esc(msg)}</p>`;
+}
+
+// Chỉ nạp iframe khi học sinh bấm phát -> trang chủ không phải tải YouTube ngay từ đầu
+function startHomePlayer() {
+    const l = freeLessons[freeActiveIndex];
+    if (!l || !l.video_url) return;
+    const ytId = getYtId(l.video_url);
+    const src = ytId ? `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : l.video_url;
+    $('home-video-poster').classList.add('hidden');
+    $('home-video-placeholder').classList.add('hidden');
+    const player = $('home-main-player');
+    player.src = src;
+    player.classList.remove('hidden');
+}
+
+function playHomeFreeLesson(index, autoplay = true) {
+    const l = freeLessons[index];
+    if (!l) return;
+    freeActiveIndex = index;
+
+    // Thông tin bài đang phát
+    const courseChip = $('home-playing-course');
+    if (l.courseName) {
+        $('home-playing-course-text').textContent = l.courseName;
+        courseChip.classList.remove('hidden'); courseChip.classList.add('inline-flex');
+    } else {
+        courseChip.classList.add('hidden'); courseChip.classList.remove('inline-flex');
+    }
+    $('home-playing-topic').textContent = l.topicName ? `Chuyên đề: ${l.topicName}` : 'Chuyên đề ôn thi';
+    $('home-playing-title').textContent = l.title || 'Bài giảng';
+    $('home-playing-insight').textContent = l.insight || 'Ghi chú bài học từ Thầy Thành.';
+
+    // Video
+    const ytId = getYtId(l.video_url);
+    if (!l.video_url) showPlayerMessage('Bài này chưa có video.');
+    else if (autoplay || !ytId) startHomePlayer();
+    else showFreePoster(ytId);
+
+    // Đánh dấu bài đang phát (không render lại để giữ nguyên vị trí cuộn)
+    document.querySelectorAll('#home-free-list .free-item').forEach(el =>
+        el.classList.toggle('active', Number(el.dataset.index) === index));
+
+    // Điện thoại: danh sách nằm dưới video, chọn bài xong thì đưa video lên tầm nhìn
+    if (autoplay && window.innerWidth < 1024) $('videofree-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function setFreeCourseFilter(key) {
+    freeCourseFilter = key;
+    renderFreeFilter();
+    renderFreeList();
+}
+
+// Chỉ hiện bộ lọc khóa học khi có từ 2 khóa trở lên
+function renderFreeFilter() {
+    const box = $('home-free-filter');
+    const courses = new Map();
+    freeLessons.forEach(l => { if (l.courseId != null && l.courseName) courses.set(String(l.courseId), l.courseName); });
+    if (courses.size < 2) { box.classList.add('hidden'); box.classList.remove('flex'); return; }
+    box.classList.remove('hidden'); box.classList.add('flex');
+    const chip = (key, label, count) =>
+        `<button type="button" class="free-chip ${freeCourseFilter === key ? 'active' : ''}" title="${esc(label)}" onclick="setFreeCourseFilter('${esc(key)}')">${esc(label)} (${count})</button>`;
+    box.innerHTML = chip('all', 'Tất cả', freeLessons.length) +
+        [...courses].map(([id, name]) => chip(id, name, freeLessons.filter(l => String(l.courseId) === id).length)).join('');
+}
+
+function renderFreeList() {
+    const list = $('home-free-list');
+    const rows = freeLessons.map((l, i) => ({ l, i }))
+        .filter(({ l }) => freeCourseFilter === 'all' || String(l.courseId) === freeCourseFilter);
+    if (!rows.length) { list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6 italic">Không có bài nào trong khóa này.</p>'; return; }
+    list.innerHTML = rows.map(({ l, i }) => {
+        const ytId = getYtId(l.video_url);
+        return `
+        <button type="button" data-index="${i}" onclick="playHomeFreeLesson(${i})"
+             class="free-item ${i === freeActiveIndex ? 'active' : ''} w-full text-left p-2 rounded-xl flex gap-3 items-center group">
+            <div class="relative w-24 flex-shrink-0 rounded-lg overflow-hidden bg-slate-800" style="aspect-ratio:16/9;">
+                ${ytId ? `<img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" alt="" loading="lazy" class="w-full h-full object-cover">` : ''}
+                <span class="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/10 transition"><i class="fas fa-play text-white text-[10px]"></i></span>
+                <span class="absolute left-1 top-1 bg-black/65 text-white text-[9px] font-black px-1.5 rounded">${i + 1}</span>
+            </div>
+            <div class="min-w-0 flex-1">
+                ${l.courseName ? `<div class="text-[9px] font-black text-emerald-400 uppercase tracking-wide truncate"><i class="fas fa-graduation-cap mr-1"></i>${esc(l.courseName)}</div>` : ''}
+                <div class="text-xs font-bold text-slate-100 line-clamp-2 leading-snug mt-0.5">${esc(l.title)}</div>
+                ${l.topicName ? `<div class="text-[10px] text-slate-500 truncate mt-0.5">${esc(l.topicName)}</div>` : ''}
+            </div>
+            <span class="free-eq" title="Đang phát"><span></span><span></span><span></span></span>
+        </button>`;
+    }).join('');
+}
+
 async function loadHomepageFreeLessons() {
+    const list = $('home-free-list');
     try {
         const { data: lessons, error } = await sb
             .from('lessons')
@@ -848,97 +1019,55 @@ async function loadHomepageFreeLessons() {
             .eq('status', 'Active')
             .order('id', { ascending: false });
         if (error) throw error;
-        const { data: topics } = await sb.from('topics').select('id, topic_name');
-        const topicMap = {};
-        topics?.forEach(t => topicMap[t.id] = t.topic_name);
-        const countEl = document.getElementById('home-free-count');
-        const listContainer = document.getElementById('home-free-list');
-        if (countEl) countEl.innerText = lessons ? lessons.length : 0;
-        const statFree = document.getElementById('stat-free');
+
+        $('home-free-count').textContent = lessons ? lessons.length : 0;
+        const statFree = $('stat-free');
         if (statFree) statFree.textContent = (lessons?.length || 0) + '+';
-        if (!lessons || lessons.length === 0) {
-            if (listContainer) listContainer.innerHTML = '<p class="text-xs text-gray-400 text-center py-6 italic">Chưa có bài giảng học thử nào được bật.</p>';
-            const placeholder = document.getElementById('home-video-placeholder');
-            if (placeholder) placeholder.innerHTML = '<p class="text-sm font-bold text-gray-500 text-center px-4">Hệ thống đang cập nhật bài giảng thử.</p>';
+
+        if (!lessons || !lessons.length) {
+            list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6 italic">Chưa có bài giảng học thử nào được bật.</p>';
+            showPlayerMessage('Hệ thống đang cập nhật bài giảng thử.');
             return;
         }
-        const playlistWrap = document.getElementById('free-playlist-wrap');
-        if (playlistWrap && window.innerWidth >= 1024) {
-            playlistWrap.style.height = 'auto';
-        }
-        window.playHomeFreeLesson = function(videoUrl, title, insight, topicName) {
-            const player = document.getElementById('home-main-player');
-            const placeholder = document.getElementById('home-video-placeholder');
-            if (player && placeholder) {
-                placeholder.classList.add('hidden');
-                player.classList.remove('hidden');
-                let embedUrl = videoUrl;
-                const ytId = getYtId(videoUrl);
-                if (ytId) {
-                    embedUrl = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`;
-                } else if (videoUrl.includes('youtube.com/embed/')) {
-                    if (!videoUrl.includes('autoplay=1')) embedUrl += (videoUrl.includes('?') ? '&' : '?') + 'autoplay=1&rel=0';
-                }
-                player.src = embedUrl;
+
+        // bài -> chuyên đề -> khóa học (lấy đúng những dòng cần thiết)
+        const topicMap = {}, courseMap = {};
+        const topicIds = [...new Set(lessons.map(l => l.topic_id).filter(Boolean))];
+        if (topicIds.length) {
+            const { data: topics } = await sb.from('topics').select('id, topic_name, course_id').in('id', topicIds);
+            (topics || []).forEach(t => { topicMap[t.id] = t; });
+            const courseIds = [...new Set((topics || []).map(t => t.course_id).filter(Boolean))];
+            if (courseIds.length) {
+                // Nếu RLS chặn khách đọc bảng courses thì chỉ thiếu tên khóa, không làm hỏng khối học thử
+                const { data: courses, error: cErr } = await sb.from('courses').select('id, course_name').in('id', courseIds);
+                if (cErr) console.warn('[free lessons] không đọc được tên khóa học:', cErr.message);
+                (courses || []).forEach(c => { courseMap[c.id] = c.course_name; });
             }
-            const topicEl = document.getElementById('home-playing-topic');
-            const titleEl = document.getElementById('home-playing-title');
-            const insightEl = document.getElementById('home-playing-insight');
-            if (topicEl) topicEl.innerText = topicName;
-            if (titleEl) titleEl.innerText = title;
-            if (insightEl) insightEl.innerText = insight || 'Ghi chú bài học từ Thầy Thành.';
-            document.querySelectorAll('.free-list-item').forEach(el => {
-                el.classList.remove('bg-slate-900', 'border-emerald-500');
-                el.classList.add('bg-slate-900/40', 'border-slate-800');
-            });
-            const activeId = 'free-item-' + (lessons.findIndex(l => l.title === title));
-            const activeEl = document.getElementById(activeId);
-            if (activeEl) {
-                activeEl.classList.remove('bg-slate-900/40', 'border-slate-800');
-                activeEl.classList.add('bg-slate-900', 'border-emerald-500');
-            }
-        };
-        const first = lessons[0];
-        const firstTopic = topicMap[first.topic_id] || 'Chuyên đề ôn thi';
-        playHomeFreeLesson(first.video_url, first.title, first.insight, firstTopic);
-        if (listContainer) {
-            listContainer.innerHTML = lessons.map((lesson, index) => {
-                const topicName = topicMap[lesson.topic_id] || 'Chuyên đề';
-                const safeTitle   = lesson.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                const safeInsight = (lesson.insight || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                const safeUrl     = (lesson.video_url || '').replace(/'/g, "\\'");
-                const safeTopic   = topicName.replace(/'/g, "\\'");
-                const ytId = getYtId(lesson.video_url);
-                const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/default.jpg` : null;
-                return `
-                <div id="free-item-${index}"
-                     class="free-list-item p-2.5 ${index === 0 ? 'bg-slate-900 border-emerald-500' : 'bg-slate-900/40 border-slate-800'} border rounded-xl cursor-pointer transition-all flex gap-3 items-center group"
-                     onclick="playHomeFreeLesson('${safeUrl}', '${safeTitle}', '${safeInsight}', '${safeTopic}')">
-                    ${thumb
-                        ? `<img src="${thumb}" class="w-12 h-9 rounded-lg object-cover flex-shrink-0 bg-slate-800">`
-                        : `<div class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs font-bold group-hover:bg-emerald-500 group-hover:text-slate-950 transition-all flex-shrink-0">${index + 1}</div>`
-                    }
-                    <div class="flex-1 min-w-0">
-                        <span class="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">${topicName}</span>
-                        <h4 class="text-xs font-bold text-gray-200 line-clamp-1 group-hover:text-white transition-colors">${lesson.title}</h4>
-                    </div>
-                    <i class="fas fa-play text-[9px] text-gray-500 group-hover:text-emerald-400 ml-auto transition-all flex-shrink-0"></i>
-                </div>`;
-            }).join('');
         }
+
+        freeLessons = lessons.map(l => {
+            const t = topicMap[l.topic_id];
+            return { ...l, topicName: t?.topic_name || '', courseId: t?.course_id ?? null, courseName: t ? (courseMap[t.course_id] || '') : '' };
+        });
+        freeActiveIndex = 0;
+        renderFreeFilter();
+        renderFreeList();
+        playHomeFreeLesson(0, false); // chỉ hiện ảnh bìa, học sinh bấm mới phát
     } catch (err) {
         console.error('[loadHomepageFreeLessons]', err);
-        const listContainer = document.getElementById('home-free-list');
-        if (listContainer) listContainer.innerHTML = '<p class="text-xs text-red-400 text-center py-6 font-bold">Lỗi tải bài giảng miễn phí.</p>';
+        list.innerHTML = '<p class="text-xs text-red-400 text-center py-6 font-bold">Lỗi tải bài giảng miễn phí.</p>';
+        showPlayerMessage('Không tải được bài giảng thử.');
     }
 }
 
 async function loadStats() {
+    const el = $('stat-students');
+    if (!el) return; // trang hiện chưa có ô thống kê
     try {
         const { count: studentCount } = await sb
             .from('users').select('id', { count: 'exact', head: true });
-        if (studentCount) document.getElementById('stat-students').textContent = studentCount + '+';
-    } catch(e) { document.getElementById('stat-students').textContent = '100+'; }
+        if (studentCount) el.textContent = studentCount + '+';
+    } catch(e) { el.textContent = '100+'; }
 }
 
 let _notifOpen = false;
