@@ -195,6 +195,25 @@
     #focus-status-violation { background: rgba(239,68,68,0.2); color: #fca5a5; padding: 3px 8px; border-radius: 8px; font-size: 10px; }
     #focus-status-violation.hidden { display: none; }
 
+    /* ── Luyện tập nhỏ (dữ liệu cố định trong code) ── */
+    .pr-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+    .pr-card { background:#f8fafc; border:1px solid #e5e7eb; border-radius:14px; padding:14px; margin-bottom:10px; }
+    .pr-card.is-right { border-color:#bbf7d0; background:#f7fef9; }
+    .pr-card.is-wrong { border-color:#fecaca; background:#fffafa; }
+    .pr-q { font-size:13.5px; font-weight:600; color:#1f2937; line-height:1.6; margin-bottom:10px; overflow-wrap:anywhere; }
+    .pr-q img { max-width:100%; max-height:220px; border-radius:10px; margin-top:8px; border:1px solid #e5e7eb; background:#fff; }
+    .pr-opts { display:grid; grid-template-columns:1fr; gap:8px; }
+    @media (min-width: 768px) { .pr-opts { grid-template-columns:1fr 1fr; } }
+    .pr-opt { display:flex; gap:8px; align-items:flex-start; width:100%; text-align:left; padding:10px 12px; background:#fff; border:1.5px solid #e5e7eb; border-radius:12px; font-size:13px; color:#374151; cursor:pointer; transition:all .15s; overflow-wrap:anywhere; }
+    .pr-opt:hover:not(:disabled) { border-color:#3b82f6; background:#eff6ff; }
+    .pr-opt:disabled { cursor:default; }
+    .pr-opt.correct { background:#f0fdf4; border-color:#22c55e; color:#166534; }
+    .pr-opt.wrong { background:#fef2f2; border-color:#ef4444; color:#991b1b; }
+    .pr-letter { flex-shrink:0; font-weight:900; color:#1e3a8a; }
+    .pr-opt.correct .pr-letter { color:#16a34a; } .pr-opt.wrong .pr-letter { color:#dc2626; }
+    .pr-explain { margin-top:10px; padding:10px 12px; background:#eff6ff; border-left:4px solid #3b82f6; border-radius:0 10px 10px 0; font-size:12px; color:#1e3a8a; line-height:1.6; overflow-wrap:anywhere; }
+    .pr-done { text-align:center; padding:18px 14px; background:linear-gradient(135deg,#eff6ff,#f0f9ff); border:1px dashed #93c5fd; border-radius:16px; }
+
     /* Sửa lỗi Tailwind + MathJax: công thức $...$ bị xuống dòng */
     mjx-container[jax="SVG"] > svg { display: inline-block !important; }
 
@@ -398,6 +417,7 @@
                 <h3 class="font-black text-orange-600 uppercase text-xs mb-4 flex items-center gap-2 tracking-widest"><i class="fas fa-pen-nib"></i> Bài tập về nhà</h3>
                 <div id="homework-body" class="text-sm"></div>
               </div>
+              <div id="practice-section" class="hidden mt-6 pt-6 border-t border-gray-200"></div>
             </div>
           </div>
 
@@ -1934,6 +1954,7 @@
     document.getElementById('no-enrollment-box').classList.add('hidden');
     document.getElementById('lesson-body').classList.remove('hidden');
     document.getElementById('homework-section').classList.add('hidden');
+    hidePractice();
     resetBadge();
   }
 
@@ -1991,6 +2012,7 @@
         ins.innerHTML = '💡 ' + lesson.insight; ins.classList.remove('hidden');
       }
       renderVideo(lesson.video_url); renderDocs(lesson.documents);
+      initPractice(id);
       if (topic) document.getElementById('lesson-topic-name').textContent = topic.topic_name || '';
       // Chạy song song cho nhanh
       await Promise.all([
@@ -2099,6 +2121,161 @@
     document.getElementById('document-container').innerHTML = '';
     document.getElementById('homework-section').classList.add('hidden');
     renderVideo(null);
+  }
+
+  // ══════════════════════════════════════════════
+  // LUYỆN TẬP NHỎ — dữ liệu cố định trong code, KHÔNG dùng database
+  // ══════════════════════════════════════════════
+  // CÁCH THÊM CÂU HỎI CHO MỘT BÀI:
+  //  1. Mở bài học, nhìn thanh địa chỉ: ...?id=12  -> số 12 chính là ID bài học.
+  //  2. Thêm một mục vào PRACTICE_BANK bên dưới với khóa là ID đó (đặt trong dấu nháy: '12').
+  //  3. Bài nào không có mục trong PRACTICE_BANK thì không hiện phần luyện tập.
+  //
+  // Mỗi câu hỏi gồm:
+  //   q        : đề bài (có thể chứa LaTeX, ví dụ $x^2$)
+  //   options  : các đáp án (2 đáp án trở lên). Viết theo thứ tự nào cũng được, web tự xáo trộn khi hiển thị
+  //   answer   : vị trí đáp án đúng trong options, tính từ 0 (0 = đáp án đầu tiên, 1 = đáp án thứ hai, ...)
+  //   explain  : (tuỳ chọn) lời giải ngắn, hiện sau khi học sinh chọn
+  //   img      : (tuỳ chọn) link ảnh minh họa, ví dụ hình vẽ hình học
+  // pick       : mỗi lượt bốc ngẫu nhiên bao nhiêu câu từ kho (mặc định 5)
+  //
+  // MẸO VIẾT LaTeX: dùng L`...` để KHÔNG phải gõ hai dấu gạch chéo (\\sqrt). Chỉ cần L`$\sqrt{12}$`.
+  // Nếu không dùng L thì phải viết '$\\sqrt{12}$' (hai dấu \). Trong L`...` đừng viết "$" liền ngay sau là "{" (dạng ${...}).
+  const L = String.raw;
+  const PRACTICE_BANK = {
+    // ↓ Mẫu: đổi 'ID_BAI_HOC' thành ID bài học thật (ví dụ '12') thì phần luyện tập sẽ hiện ở bài đó.
+    'ID_BAI_HOC': {
+      pick: 5,
+      title: 'Luyện tập nhanh: Căn bậc hai',
+      questions: [
+        { q: L`Rút gọn $\sqrt{12}$.`,
+          options: [L`$2\sqrt{3}$`, L`$3\sqrt{2}$`, L`$4\sqrt{3}$`, L`$6$`], answer: 0,
+          explain: L`$\sqrt{12}=\sqrt{4\cdot 3}=2\sqrt{3}$.` },
+        { q: L`Điều kiện xác định của $\sqrt{2x-6}$ là:`,
+          options: [L`$x\ge 3$`, L`$x>3$`, L`$x\le 3$`, L`$x\ge -3$`], answer: 0,
+          explain: L`Biểu thức dưới căn phải không âm: $2x-6\ge 0 \Leftrightarrow x\ge 3$.` },
+        { q: L`Giá trị của $\sqrt{(-5)^2}$ là:`,
+          options: ['5', '-5', '25', '±5'], answer: 0,
+          explain: L`Dùng $\sqrt{A^2}=|A|$ nên $\sqrt{(-5)^2}=|-5|=5$.` },
+        { q: L`Tính $\sqrt{18}\cdot\sqrt{2}$.`,
+          options: ['6', '36', '4', L`$3\sqrt{2}$`], answer: 0,
+          explain: L`$\sqrt{18}\cdot\sqrt{2}=\sqrt{36}=6$.` },
+        { q: L`Nghiệm của phương trình $x^2=9$ là:`,
+          options: [L`$x=3$`, L`$x=\pm 3$`, L`$x=9$`, L`$x=\pm 9$`], answer: 1,
+          explain: L`$x^2=9 \Leftrightarrow x=3$ hoặc $x=-3$.` },
+        { q: L`Trục căn thức ở mẫu của $\dfrac{1}{\sqrt{3}}$ ta được:`,
+          options: [L`$\dfrac{\sqrt{3}}{3}$`, L`$\sqrt{3}$`, L`$\dfrac{1}{3}$`, L`$\dfrac{\sqrt{3}}{9}$`], answer: 0,
+          explain: L`Nhân cả tử và mẫu với $\sqrt{3}$: $\dfrac{1}{\sqrt{3}}=\dfrac{\sqrt{3}}{3}$.` },
+      ]
+    },
+
+    // ↓ Thêm bài khác bằng cách copy khối trên, đổi khóa (ID) và nội dung:
+    // '12': { pick: 5, title: 'Luyện tập: Hàm số bậc nhất', questions: [ { q: ..., options: [...], answer: 0, explain: ... }, ... ] },
+  };
+
+  let practiceLessonId = null;
+  let practiceState = null; // { items: [{ q, opts: [{text, correct}], chosen }] }
+
+  function shuffleArr(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  // Câu nhập sai (thiếu đáp án, answer sai vị trí...) bị bỏ qua và báo ở Console, không làm hỏng cả trang
+  function isValidPracticeQ(q, idx) {
+    const ok = q && typeof q.q === 'string' && Array.isArray(q.options) && q.options.length >= 2
+      && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length;
+    if (!ok) console.warn(`[Luyện tập] Bỏ qua câu số ${idx + 1} của bài ${practiceLessonId}: thiếu q/options hoặc answer không hợp lệ.`, q);
+    return ok;
+  }
+
+  function initPractice(lessonId) {
+    const sec = document.getElementById('practice-section');
+    practiceLessonId = lessonId; practiceState = null;
+    if (!sec) return;
+    const bank = PRACTICE_BANK[String(lessonId)];
+    if (!bank || !Array.isArray(bank.questions) || !bank.questions.some(isValidPracticeQ)) {
+      sec.classList.add('hidden'); sec.innerHTML = ''; return;
+    }
+    sec.classList.remove('hidden');
+    newPracticeRound();
+  }
+  function hidePractice() {
+    const sec = document.getElementById('practice-section');
+    practiceState = null;
+    if (sec) { sec.classList.add('hidden'); sec.innerHTML = ''; }
+  }
+
+  // Bốc ngẫu nhiên `pick` câu và xáo thứ tự đáp án; đáp án đúng đi theo cờ `correct` nên không bị lệch khi xáo
+  function newPracticeRound() {
+    const bank = PRACTICE_BANK[String(practiceLessonId)];
+    const valid = bank.questions.filter(isValidPracticeQ);
+    const n = Math.min(Math.max(parseInt(bank.pick, 10) || 5, 1), valid.length);
+    practiceState = {
+      items: shuffleArr(valid).slice(0, n).map(q => ({
+        q, chosen: null,
+        opts: shuffleArr(q.options.map((text, i) => ({ text, correct: i === q.answer })))
+      }))
+    };
+    renderPractice();
+  }
+
+  function practiceStats() {
+    const items = practiceState.items;
+    const answered = items.filter(i => i.chosen !== null).length;
+    const right = items.filter(i => i.chosen !== null && i.opts[i.chosen].correct).length;
+    return { total: items.length, answered, right, done: answered === items.length };
+  }
+  function practiceHeadHtml() {
+    const bank = PRACTICE_BANK[String(practiceLessonId)], s = practiceStats();
+    return `<h3 class="font-black text-emerald-600 uppercase text-xs flex items-center gap-2 tracking-widest"><i class="fas fa-dumbbell"></i> ${esc(bank.title || 'Luyện tập nhỏ')}</h3>
+      <span class="text-[11px] font-black text-gray-500 bg-gray-100 px-3 py-1 rounded-full">Đã làm ${s.answered}/${s.total} · Đúng ${s.right}</span>`;
+  }
+  function practiceCardHtml(qi) {
+    const it = practiceState.items[qi], answered = it.chosen !== null;
+    const right = answered && it.opts[it.chosen].correct;
+    const opts = it.opts.map((o, oi) => {
+      let cls = '';
+      if (answered) cls = o.correct ? 'correct' : (oi === it.chosen ? 'wrong' : '');
+      const mark = answered && o.correct ? '<i class="fas fa-check-circle text-green-500 ml-auto flex-shrink-0 mt-0.5"></i>'
+                 : answered && oi === it.chosen ? '<i class="fas fa-times-circle text-red-500 ml-auto flex-shrink-0 mt-0.5"></i>' : '';
+      return `<button type="button" class="pr-opt ${cls}" ${answered ? 'disabled' : ''} onclick="answerPractice(${qi}, ${oi})">
+        <span class="pr-letter">${String.fromCharCode(65 + oi)}.</span><span class="flex-1">${esc(o.text)}</span>${mark}</button>`;
+    }).join('');
+    const explain = answered && it.q.explain ? `<div class="pr-explain"><b>${right ? '✓ Chính xác!' : 'Chưa đúng.'}</b> ${esc(it.q.explain)}</div>` : '';
+    return `<div class="pr-card ${answered ? (right ? 'is-right' : 'is-wrong') : ''}" id="pr-card-${qi}">
+      <div class="pr-q"><span class="text-blue-900 font-black">Câu ${qi + 1}.</span> ${esc(it.q.q)}${it.q.img ? `<br><img src="${esc(it.q.img)}" alt="Hình minh họa">` : ''}</div>
+      <div class="pr-opts">${opts}</div>${explain}</div>`;
+  }
+  function practiceDoneHtml() {
+    const s = practiceStats();
+    const msg = s.right === s.total ? 'Tuyệt vời! Em làm đúng hết 🎉' : s.right >= s.total / 2 ? 'Khá tốt! Xem lại các câu sai rồi thử bộ mới nhé.' : 'Cố lên! Xem lại lời giải rồi làm bộ mới nhé.';
+    return `<div class="pr-done">
+      <div class="text-3xl font-black text-blue-900">${s.right}/${s.total}</div>
+      <div class="text-xs text-gray-500 font-bold mt-1 mb-3">${msg}</div>
+      <button type="button" onclick="newPracticeRound()" class="bg-blue-700 hover:bg-blue-800 active:scale-95 text-white font-black py-2.5 px-6 rounded-xl text-xs uppercase tracking-wide transition"><i class="fas fa-rotate mr-2"></i>Làm bộ câu hỏi mới</button>
+    </div>`;
+  }
+
+  function renderPractice() {
+    const sec = document.getElementById('practice-section'); if (!sec || !practiceState) return;
+    sec.innerHTML = `<div class="pr-head" id="pr-head">${practiceHeadHtml()}</div>
+      <div id="pr-cards">${practiceState.items.map((_, qi) => practiceCardHtml(qi)).join('')}</div>
+      <div id="pr-done"></div>`;
+    typesetMath(sec);
+  }
+  // Chỉ cập nhật đúng câu vừa bấm (không dựng lại cả khối) để trang không bị nhảy cuộn
+  function answerPractice(qi, oi) {
+    const it = practiceState?.items[qi];
+    if (!it || it.chosen !== null) return;
+    it.chosen = oi;
+    const card = document.getElementById('pr-card-' + qi);
+    if (card) { card.outerHTML = practiceCardHtml(qi); typesetMath(document.getElementById('pr-card-' + qi)); }
+    const head = document.getElementById('pr-head'); if (head) head.innerHTML = practiceHeadHtml();
+    if (practiceStats().done) {
+      const done = document.getElementById('pr-done');
+      if (done) done.innerHTML = practiceDoneHtml();
+    }
   }
 
   // ══════════════════════════════════════════════
